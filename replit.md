@@ -11,6 +11,7 @@ Kraken top-of-book buy bot with real-time web dashboard. Automatically stays at 
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - Required env: `KRAKEN_API_KEY`, `KRAKEN_API_SECRET` — Kraken API credentials
 - Required env (MEXC): `MEXC_API_KEY`, `MEXC_API_SECRET` — wajib untuk menjalankan MEXC bot
+- Required env (AsterDex): `ASTER_USER`, `ASTER_SIGNER`, `ASTER_SIGNER_PRIVATE_KEY` — API Wallet (Agent) + private key; `ASTER_CHAIN` opsional (`Mainnet`/`Testnet`, default Mainnet). Private key HARUS milik API wallet, bukan main wallet.
 - Optional env: `DATA_DIR` — folder tempat state bot (`state.json`) dan app settings (`app-settings.json`) disimpan. Default: `<cwd>/data`. Di VPS, set ke path persisten, misalnya `/opt/krkn-bot/data`.
 
 ## Stack
@@ -60,6 +61,7 @@ Kraken top-of-book buy bot with real-time web dashboard. Automatically stays at 
 - Kraken pair names use their internal format (e.g., `XXBTZUSD` not `XBT/USD`). Common pairs: `XXBTZUSD`, `XETHZUSD`, `SOLUSD`, `ADAUSD`.
 - MEXC pair format: `BTCUSDT` (no separator). Price precision comes from `exchangeInfo` → `quotePrecision` (MEXC does not always expose a PRICE_FILTER).
 - MEXC signs the full query string (including `timestamp`) with HMAC-SHA256 for every verb, including POST/DELETE.
+- AsterDex uses EIP-712 signing (`ethers`) with an Agent/API wallet — NOT HMAC. Params are serialized in insertion order (never sorted) and signed with domain `AsterSignTransaction` / chainId 1666 (Mainnet) or 714 (Testnet). `exchangeInfo` ignores the `symbol` param and always returns all symbols, so precision lookup must match the symbol exactly.
 - Always run `pnpm --filter @workspace/api-spec run codegen` after changing `openapi.yaml`.
 - The `kraken-api` package resolves Promises (not callbacks) when called as `client.api(method, params)`.
 

@@ -46,6 +46,7 @@ export const BotConfigExchange = {
   kraken: 'kraken',
   xt: 'xt',
   mexc: 'mexc',
+  aster: 'aster',
 } as const;
 
 export interface BotConfig {
@@ -68,6 +69,7 @@ export const BotConfigInputExchange = {
   kraken: 'kraken',
   xt: 'xt',
   mexc: 'mexc',
+  aster: 'aster',
 } as const;
 
 export interface BotConfigInput {
@@ -222,6 +224,9 @@ export interface ServerInfo {
   mexcConnected: boolean;
   /** @nullable */
   mexcError: string | null;
+  asterConnected: boolean;
+  /** @nullable */
+  asterError: string | null;
 }
 
 export interface AssetBalance {
@@ -238,6 +243,12 @@ export interface XtAssetBalance {
 }
 
 export interface MexcAssetBalance {
+  currency: string;
+  available: string;
+  frozen: string;
+}
+
+export interface AsterAssetBalance {
   currency: string;
   available: string;
   frozen: string;
@@ -284,5 +295,6 @@ export const GetOrderBookExchange = {
   kraken: 'kraken',
   xt: 'xt',
   mexc: 'mexc',
+  aster: 'aster',
 } as const;
 

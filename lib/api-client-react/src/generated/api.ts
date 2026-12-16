@@ -23,6 +23,7 @@ import type {
   AppSettings,
   AppSettingsPatch,
   AssetBalance,
+  AsterAssetBalance,
   BotConfigInput,
   BotInstance,
   BotLog,
@@ -1838,6 +1839,83 @@ export function useGetMarketBitrue<TData = Awaited<ReturnType<typeof getMarketBi
 
 
 
+export const getGetMarketAsterUrl = () => {
+
+
+
+
+  return `/api/market/aster`
+}
+
+/**
+ * @summary Get all USDT spot pairs from AsterDex with ticker data
+ */
+export const getMarketAster = async ( options?: RequestInit): Promise<MarketTicker[]> => {
+
+  return customFetch<MarketTicker[]>(getGetMarketAsterUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarketAsterQueryKey = () => {
+    return [
+    `/api/market/aster`
+    ] as const;
+    }
+
+
+export const getGetMarketAsterQueryOptions = <TData = Awaited<ReturnType<typeof getMarketAster>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketAster>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarketAsterQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketAster>>> = ({ signal }) => getMarketAster({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketAster>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMarketAsterQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketAster>>>
+export type GetMarketAsterQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get all USDT spot pairs from AsterDex with ticker data
+ */
+
+export function useGetMarketAster<TData = Awaited<ReturnType<typeof getMarketAster>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketAster>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMarketAsterQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getGetMarketMexcUrl = () => {
 
 
@@ -2353,6 +2431,83 @@ export function useGetMexcBalance<TData = Awaited<ReturnType<typeof getMexcBalan
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetMexcBalanceQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetAsterBalanceUrl = () => {
+
+
+
+
+  return `/api/account/aster-balance`
+}
+
+/**
+ * @summary Get AsterDex account balance
+ */
+export const getAsterBalance = async ( options?: RequestInit): Promise<AsterAssetBalance[]> => {
+
+  return customFetch<AsterAssetBalance[]>(getGetAsterBalanceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAsterBalanceQueryKey = () => {
+    return [
+    `/api/account/aster-balance`
+    ] as const;
+    }
+
+
+export const getGetAsterBalanceQueryOptions = <TData = Awaited<ReturnType<typeof getAsterBalance>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAsterBalance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAsterBalanceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAsterBalance>>> = ({ signal }) => getAsterBalance({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAsterBalance>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAsterBalanceQueryResult = NonNullable<Awaited<ReturnType<typeof getAsterBalance>>>
+export type GetAsterBalanceQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get AsterDex account balance
+ */
+
+export function useGetAsterBalance<TData = Awaited<ReturnType<typeof getAsterBalance>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAsterBalance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAsterBalanceQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

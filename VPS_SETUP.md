@@ -74,9 +74,18 @@ KRAKEN_API_SECRET=your_kraken_api_secret
 XT_API_KEY=
 XT_API_SECRET=
 
-# MEXC API (opsional, isi jika pakai bot MEXC)
-MEXC_API_KEY=
-MEXC_API_SECRET=
+# MEXC (opsional, isi jika pakai bot MEXC)
+MEXC_API_KEY=isi_key_mexc
+MEXC_API_SECRET=isi_secret_mexc
+
+# AsterDex (opsional, isi jika pakai bot Aster)
+# Pakai API Wallet/Agent, BUKAN API key biasa.
+# ASTER_USER = alamat main wallet, ASTER_SIGNER = alamat API wallet
+# ASTER_SIGNER_PRIVATE_KEY = private key API wallet (bukan main wallet!)
+ASTER_USER=
+ASTER_SIGNER=
+ASTER_SIGNER_PRIVATE_KEY=
+# ASTER_CHAIN=Mainnet
 
 # Dashboard auth (wajib)
 DASHBOARD_PASSWORD=password_dashboard_kamu

@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { fetchBalance, fetchLockedZusd } from "../lib/krakenBot";
 import { XtClient } from "../lib/xtClient";
 import { MexcClient } from "../lib/mexcClient";
+import { AsterClient } from "../lib/asterClient";
 import { GetAccountBalanceResponse } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -61,6 +62,23 @@ router.get("/account/mexc-balance", async (req, res): Promise<void> => {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     req.log.warn({ err: msg }, "MEXC balance fetch failed (returning empty)");
+    res.json([]);
+  }
+});
+
+router.get("/account/aster-balance", async (req, res): Promise<void> => {
+  try {
+    const asterClient = new AsterClient(
+      process.env["ASTER_USER"] ?? "",
+      process.env["ASTER_SIGNER"] ?? "",
+      process.env["ASTER_SIGNER_PRIVATE_KEY"] ?? "",
+      process.env["ASTER_CHAIN"] === "Testnet" ? "Testnet" : "Mainnet"
+    );
+    const balances = await asterClient.getBalance();
+    res.json(balances);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    req.log.warn({ err: msg }, "Aster balance fetch failed (returning empty)");
     res.json([]);
   }
 });

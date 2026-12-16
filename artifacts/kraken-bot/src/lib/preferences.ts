@@ -53,7 +53,7 @@ export function useFont() {
 
 const DISABLED_EXCHANGES_KEY = "krkn-disabled-exchanges";
 
-export type ExchangeId = "kraken" | "xt" | "mexc";
+export type ExchangeId = "kraken" | "xt" | "mexc" | "aster";
 
 export function useEnabledExchanges() {
   const [disabled, setDisabled] = useState<Set<ExchangeId>>(() => {

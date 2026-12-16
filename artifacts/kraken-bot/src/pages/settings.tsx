@@ -7,12 +7,14 @@ import {
   useGetAccountBalance,
   useGetXtBalance,
   useGetMexcBalance,
+  useGetAsterBalance,
   getGetTelegramSettingsQueryKey,
   getGetServerInfoQueryKey,
   getGetSystemStatsQueryKey,
   getGetAccountBalanceQueryKey,
   getGetXtBalanceQueryKey,
   getGetMexcBalanceQueryKey,
+  getGetAsterBalanceQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -112,6 +114,23 @@ function ConnectionPanel() {
               )}
               <p className="text-[11px] text-muted-foreground">
                 {info?.mexcConnected ? "API key valid & terautentikasi" : (info?.mexcError ?? "Periksa kredensial API key")}
+              </p>
+            </div>
+
+            {/* AsterDex API status */}
+            <div className="rounded-lg border border-border bg-background p-4 space-y-2">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">AsterDex API</p>
+              {info?.asterConnected ? (
+                <div className="flex items-center gap-2 text-emerald-400 font-medium text-sm">
+                  <CheckCircle2 className="w-4 h-4" /> Terhubung
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-red-400 font-medium text-sm">
+                  <XCircle className="w-4 h-4" /> Gagal
+                </div>
+              )}
+              <p className="text-[11px] text-muted-foreground">
+                {info?.asterConnected ? "API wallet valid & terautentikasi" : (info?.asterError ?? "Periksa kredensial API wallet")}
               </p>
             </div>
 
@@ -378,6 +397,7 @@ const EXCHANGE_DEFS: { id: ExchangeId; label: string; color: string; badge: stri
   { id: "kraken",    label: "Kraken",    color: "#7c3aed", badge: "K"  },
   { id: "xt",        label: "XT.com",    color: "#0ea5e9", badge: "XT" },
   { id: "mexc",      label: "MEXC",      color: "#0f766e", badge: "MX" },
+  { id: "aster",     label: "AsterDex",  color: "#7c2d12", badge: "AS" },
 ];
 
 // USD-equivalent total balance per exchange, mirrors the calculation used
@@ -392,10 +412,14 @@ function useExchangeBalanceTotals(): Record<ExchangeId, { total: number | null; 
   const { data: mexcBalances, isLoading: mexcLoading } = useGetMexcBalance({
     query: { refetchInterval: 300000, retry: false, queryKey: getGetMexcBalanceQueryKey() },
   });
+  const { data: asterBalances, isLoading: asterLoading } = useGetAsterBalance({
+    query: { refetchInterval: 300000, retry: false, queryKey: getGetAsterBalanceQueryKey() },
+  });
 
   const krakenUsd = krakenBalances?.find((a) => a.asset === "ZUSD");
   const xtUsdt = xtBalances?.find((a) => a.currency.toUpperCase() === "USDT");
   const mexcUsdt = mexcBalances?.find((a) => a.currency.toUpperCase() === "USDT");
+  const asterUsdt = asterBalances?.find((a) => a.currency.toUpperCase() === "USDT");
 
   return {
     kraken: { total: krakenUsd ? parseFloat(krakenUsd.balance) : null, isLoading: krakenLoading },
@@ -406,6 +430,10 @@ function useExchangeBalanceTotals(): Record<ExchangeId, { total: number | null; 
     mexc: {
       total: mexcUsdt ? parseFloat(mexcUsdt.available) + parseFloat(mexcUsdt.frozen) : null,
       isLoading: mexcLoading,
+    },
+    aster: {
+      total: asterUsdt ? parseFloat(asterUsdt.available) + parseFloat(asterUsdt.frozen) : null,
+      isLoading: asterLoading,
     },
   };
 }

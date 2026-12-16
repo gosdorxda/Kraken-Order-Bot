@@ -3,11 +3,13 @@ import { XtBot } from "./xtBot";
 import { XtClient } from "./xtClient";
 import { MexcBot } from "./mexcBot";
 import { MexcClient } from "./mexcClient";
+import { AsterBot } from "./asterBot";
+import { AsterClient } from "./asterClient";
 import { loadPersistedState, savePersistedState } from "./persistence";
 import { getTelegramEventConfig, setTelegramEventConfig, type TelegramEventConfig } from "./telegram";
 import { logger } from "./logger";
 
-export type AnyBot = KrakenBot | XtBot | MexcBot;
+export type AnyBot = KrakenBot | XtBot | MexcBot | AsterBot;
 
 export interface BotInstanceData {
   id: string;
@@ -28,6 +30,7 @@ class BotManager {
     const krakenBotsToStart: KrakenBot[] = [];
     const xtBotsToStart: XtBot[] = [];
     const mexcBotsToStart: MexcBot[] = [];
+    const asterBotsToStart: AsterBot[] = [];
 
     for (const p of state.bots) {
       try {
@@ -48,6 +51,7 @@ class BotManager {
         if (p.running && !isDev) {
           if (bot instanceof XtBot) xtBotsToStart.push(bot);
           else if (bot instanceof MexcBot) mexcBotsToStart.push(bot);
+          else if (bot instanceof AsterBot) asterBotsToStart.push(bot);
           else krakenBotsToStart.push(bot as KrakenBot);
         } else if (p.running && isDev) {
           logger.info({ botId: p.id }, "Dev mode: bot not auto-started (run published app or start manually)");
@@ -90,6 +94,21 @@ class BotManager {
       }
     }
 
+    // Cancel ALL open Aster buy orders ONCE before starting any Aster bot.
+    if (asterBotsToStart.length > 0) {
+      const asterClient = new AsterClient(
+        process.env["ASTER_USER"] ?? "",
+        process.env["ASTER_SIGNER"] ?? "",
+        process.env["ASTER_SIGNER_PRIVATE_KEY"] ?? "",
+        process.env["ASTER_CHAIN"] === "Testnet" ? "Testnet" : "Mainnet"
+      );
+      const asterPairs = asterBotsToStart.map((b) => b.getConfig().pair);
+      logger.info({ pairs: asterPairs }, "BotManager: cancelling stale Aster open buy orders before autostart");
+      for (const pair of asterPairs) {
+        await asterClient.cancelAllOpenBuyOrders(pair);
+      }
+    }
+
     for (const bot of krakenBotsToStart) {
       bot.start().catch((err: unknown) => {
         logger.error({ err, botId: bot.getConfig().pair }, "Failed to auto-start Kraken bot on restore");
@@ -105,6 +124,12 @@ class BotManager {
     for (const bot of mexcBotsToStart) {
       bot.start().catch((err: unknown) => {
         logger.error({ err, botId: bot.getConfig().pair }, "Failed to auto-start MEXC bot on restore");
+      });
+    }
+
+    for (const bot of asterBotsToStart) {
+      bot.start().catch((err: unknown) => {
+        logger.error({ err, botId: bot.getConfig().pair }, "Failed to auto-start Aster bot on restore");
       });
     }
 
@@ -160,6 +185,9 @@ class BotManager {
     }
     if (config.exchange === "mexc") {
       return new MexcBot(id, config, () => this.persist());
+    }
+    if (config.exchange === "aster") {
+      return new AsterBot(id, config, () => this.persist());
     }
     return new KrakenBot(id, config, () => this.persist());
   }

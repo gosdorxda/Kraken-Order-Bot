@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,11 +13,13 @@ import {
   useGetAccountBalance,
   useGetXtBalance,
   useGetMexcBalance,
+  useGetAsterBalance,
   useGetBotLogs,
   useGetBotFills,
   useGetMarket,
   useGetMarketXt,
   useGetMarketMexc,
+  useGetMarketAster,
   getListBotsQueryKey,
   getGetOrderBookQueryKey,
   getGetBotLogsQueryKey,
@@ -25,9 +27,11 @@ import {
   getGetAccountBalanceQueryKey,
   getGetXtBalanceQueryKey,
   getGetMexcBalanceQueryKey,
+  getGetAsterBalanceQueryKey,
   getGetMarketQueryKey,
   getGetMarketXtQueryKey,
   getGetMarketMexcQueryKey,
+  getGetMarketAsterQueryKey,
 } from "@workspace/api-client-react";
 import type { BotInstance, MarketTicker } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -42,7 +46,7 @@ import { getToken } from "@/lib/auth";
 import {
   Play, Square, Plus, Trash2, Settings2, AlertCircle, CheckCircle2, Info,
   Loader2, TrendingUp, ArrowUpDown, AlertTriangle, ChevronDown, ChevronUp,
-  ShieldAlert, OctagonX, Search, X,
+  ShieldAlert, OctagonX, Search, X, Wand2,
 } from "lucide-react";
 import { useEnabledExchanges } from "@/lib/preferences";
 import { touchBot, getTouchOrder } from "@/lib/botOrder";
@@ -58,20 +62,21 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// ─── Config form schema ───────────────────────────────────────────────────────
+// --- Config form schema -------------------------------------------------------
 
 const PAIR_RULES: Record<string, { pattern: RegExp; hint: string }> = {
   kraken:    { pattern: /^[A-Z0-9]{4,12}$/, hint: "Huruf besar tanpa pemisah, mis. XXBTZUSD" },
   xt:        { pattern: /^[a-z0-9]+_[a-z0-9]+$/, hint: "Huruf kecil dengan garis bawah, mis. btc_usdt" },
   mexc:      { pattern: /^[A-Z0-9]+USDT$/, hint: "Huruf besar tanpa pemisah, mis. BTCUSDT" },
+  aster:     { pattern: /^[A-Z0-9]+USDT$/, hint: "Huruf besar tanpa pemisah, mis. BTCUSDT" },
 };
 
 const configSchema = z.object({
-  exchange: z.enum(["kraken", "xt", "mexc"]).default("kraken"),
+  exchange: z.enum(["kraken", "xt", "mexc", "aster"]).default("kraken"),
   pair: z.string().min(1, "Trading pair wajib diisi"),
-  orderSize: z.string().min(1, "Order size is required"),
-  maxBidPrice: z.string().min(1, "Max bid price is required"),
-  tickSize: z.string().min(1, "Tick size is required"),
+  orderSize: z.string().min(1, "Jumlah coin wajib diisi"),
+  maxBidPrice: z.string().min(1, "Max bid price wajib diisi"),
+  tickSize: z.string().min(1, "Tick size wajib diisi"),
   checkIntervalMs: z.coerce.number().min(500, "Interval minimal 500ms"),
   oneShotMode: z.boolean().default(false),
   holdAtMax: z.boolean().default(false),
@@ -101,9 +106,10 @@ const EXCHANGE_HINTS: Record<string, { pairExample: string; pairPlaceholder: str
   kraken:    { pairExample: "XXBTZUSD, SOLUSD",   pairPlaceholder: "XXBTZUSD" },
   xt:        { pairExample: "btc_usdt, sol_usdt",  pairPlaceholder: "btc_usdt" },
   mexc:      { pairExample: "BTCUSDT, SOLUSDT",  pairPlaceholder: "BTCUSDT" },
+  aster:     { pairExample: "BTCUSDT, ETHUSDT",  pairPlaceholder: "BTCUSDT" },
 };
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// --- Helpers -----------------------------------------------------------------
 
 function decimalPlaces(v: string): number {
   const p = v.split(".");
@@ -144,6 +150,7 @@ const EXCHANGE_STYLE: Record<string, { label: string; bg: string }> = {
   kraken:    { label: "K",  bg: "color-mix(in srgb, #7c3aed 80%, #4f46e5)" },
   xt:        { label: "XT", bg: "color-mix(in srgb, #0ea5e9 85%, #0284c7)" },
   mexc:      { label: "MX", bg: "color-mix(in srgb, #0f766e 85%, #115e59)" },
+  aster:     { label: "AS", bg: "color-mix(in srgb, #7c2d12 85%, #9a3412)" },
 };
 
 function isHoldingAtMax(bot: BotInstance): boolean {
@@ -155,7 +162,7 @@ function isHoldingAtMax(bot: BotInstance): boolean {
   );
 }
 
-// ─── Position chip ────────────────────────────────────────────────────────────
+// --- Position chip ------------------------------------------------------------
 
 function PositionChip({ bot }: { bot: BotInstance }) {
   const paused = isPausedAtMax(bot);
@@ -165,12 +172,12 @@ function PositionChip({ bot }: { bot: BotInstance }) {
 
   const base = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold border";
   if (cb)               return <span className={`${base} bg-red-500/15 border-red-500/40 text-red-400`}>🔌 Circuit Breaker</span>;
-  if (!running)         return <span className={`${base} bg-muted/60 border-border text-muted-foreground`}>⏹ Stopped</span>;
-  if (paused)           return <span className={`${base} bg-orange-500/15 border-orange-500/40 text-orange-400`}>⏸ Batas Maks</span>;
+  if (!running)         return <span className={`${base} bg-muted/60 border-border text-muted-foreground`}>? Stopped</span>;
+  if (paused)           return <span className={`${base} bg-orange-500/15 border-orange-500/40 text-orange-400`}>? Batas Maks</span>;
   if (holding)          return <span className={`${base} bg-blue-500/15 border-blue-500/40 text-blue-400`}>📌 Hold at Max</span>;
   if (topBidOwner === "bot")   return <span className={`${base} bg-emerald-500/15 border-emerald-500/40 text-emerald-400`}>🏆 At Top</span>;
-  if (topBidOwner === "other") return <span className={`${base} bg-amber-500/15 border-amber-500/40 text-amber-400`}>📉 Outbid</span>;
-  return <span className={`${base} bg-blue-500/15 border-blue-500/40 text-blue-400`}>⏳ No Order</span>;
+  if (topBidOwner === "other") return <span className={`${base} bg-amber-500/15 border-amber-500/40 text-amber-400`}>⚠️ Outbid</span>;
+  return <span className={`${base} bg-blue-500/15 border-blue-500/40 text-blue-400`}>? No Order</span>;
 }
 
 function RunningDot({ running }: { running: boolean }) {
@@ -182,9 +189,9 @@ function RunningDot({ running }: { running: boolean }) {
   );
 }
 
-// ─── Live market reference ────────────────────────────────────────────────────
+// --- Live market reference ----------------------------------------------------
 
-function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax }: { pair: string; exchange: "kraken" | "xt" | "mexc"; tickSize: string; maxBidPrice: string; holdAtMax?: boolean }) {
+function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax }: { pair: string; exchange: "kraken" | "xt" | "mexc" | "aster"; tickSize: string; maxBidPrice: string; holdAtMax?: boolean }) {
   const { data: book, isLoading } = useGetOrderBook(
     { pair, exchange },
     { query: { refetchInterval: 2000, enabled: pair.length > 0, queryKey: getGetOrderBookQueryKey({ pair, exchange }) } }
@@ -194,6 +201,10 @@ function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax }: { pair:
   const topAsk = book?.asks[0]?.price ?? null;
   const target = calcTarget(topBid, tickSize);
   const exceedsMax = target != null && parseFloat(target) > parseFloat(maxBidPrice);
+  // Max bid berada DI BAWAH harga pasar -> bot tidak akan pernah bisa pasang order
+  const maxNum = parseFloat(maxBidPrice);
+  const belowMarket =
+    topAsk != null && !isNaN(maxNum) && maxNum < parseFloat(topAsk);
 
   if (!pair) return null;
   if (isLoading) return <div className="text-xs text-muted-foreground flex items-center gap-1 mt-2"><Loader2 className="w-3 h-3 animate-spin" /> Memuat data pasar…</div>;
@@ -201,19 +212,24 @@ function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax }: { pair:
 
   return (
     <div className={`rounded-lg border p-3 text-xs space-y-2 mt-1 ${exceedsMax ? "border-red-700/50 bg-red-950/20" : "border-border bg-muted/30"}`}>
-      <div className="flex items-center gap-1 text-muted-foreground font-medium uppercase tracking-wider text-[10px]">
-        <ArrowUpDown className="w-3 h-3" /> Live Market · {pair}
+      <div className="flex items-center gap-1 text-muted-foreground font-medium uppercase tracking-wider text-[11px]">
+        <ArrowUpDown className="w-3 h-3" /> Live Market — {pair}
+        {belowMarket && (
+          <span className="ml-auto px-1.5 py-0.5 rounded bg-red-500/15 border border-red-500/40 text-red-400 normal-case tracking-normal font-semibold">
+            Max bid di bawah pasar
+          </span>
+        )}
       </div>
       <div className="grid grid-cols-3 gap-2">
-        <div><p className="text-muted-foreground text-[10px]">Top Bid</p><p className="font-mono font-semibold text-emerald-400">{topBid ?? "—"}</p></div>
-        <div><p className="text-muted-foreground text-[10px]">Top Ask</p><p className="font-mono font-semibold text-red-400">{topAsk ?? "—"}</p></div>
+        <div><p className="text-muted-foreground text-[11px]">Top Bid</p><p className="font-mono font-semibold text-emerald-400">{topBid ?? "—"}</p></div>
+        <div><p className="text-muted-foreground text-[11px]">Top Ask</p><p className="font-mono font-semibold text-red-400">{topAsk ?? "—"}</p></div>
         <div>
-          <p className={`text-[10px] ${exceedsMax ? "text-red-400" : "text-primary"}`}>Target Kita</p>
+          <p className={`text-[11px] ${exceedsMax ? "text-red-400" : "text-primary"}`}>Target Kita</p>
           <p className={`font-mono font-semibold ${exceedsMax ? "text-red-400" : "text-primary"}`}>{target ?? "—"}</p>
         </div>
       </div>
       {exceedsMax && (
-        <p className="flex items-center gap-1 text-red-400 text-[10px]">
+        <p className="flex items-center gap-1 text-red-400 text-[11px]">
           <AlertTriangle className="w-3 h-3 shrink-0" />
           {holdAtMax
             ? "Target melebihi Max Bid — bot akan hold order di harga maks"
@@ -224,7 +240,7 @@ function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax }: { pair:
   );
 }
 
-// ─── Add / Edit dialog ────────────────────────────────────────────────────────
+// --- Add / Edit dialog --------------------------------------------------------
 
 function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => void; editBot?: BotInstance | null }) {
   const { toast } = useToast();
@@ -239,7 +255,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
     reValidateMode: "onChange",
     values: isEdit
       ? {
-          exchange: (editBot.config.exchange as "kraken" | "xt" | "mexc") ?? "kraken",
+          exchange: (editBot.config.exchange as "kraken" | "xt" | "mexc" | "aster") ?? "kraken",
           pair: editBot.config.pair,
           orderSize: editBot.config.orderSize,
           maxBidPrice: editBot.config.maxBidPrice,
@@ -256,9 +272,54 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
   const watchTick = form.watch("tickSize");
   const watchMax = form.watch("maxBidPrice");
   const watchExchange = form.watch("exchange");
+  const watchOrderSize = form.watch("orderSize");
   const exchangeHint = EXCHANGE_HINTS[watchExchange] ?? EXCHANGE_HINTS["kraken"]!;
   const isKraken = watchExchange === "kraken";
   const isPending = createBot.isPending || updateConfig.isPending;
+
+  // Auto-fill tickSize dari aturan presisi exchange (XT / MEXC / Aster)
+  const [fillingTick, setFillingTick] = useState(false);
+  const supportsPrecision = watchExchange === "xt" || watchExchange === "mexc" || watchExchange === "aster";
+
+  const autoFillTickSize = async () => {
+    const pair = watchPair.trim();
+    if (!pair) {
+      toast({ title: "Pair kosong", description: "Isi trading pair dulu sebelum ambil tick size", variant: "destructive" });
+      return;
+    }
+    setFillingTick(true);
+    try {
+      const qs = new URLSearchParams({ exchange: watchExchange, pair });
+      const res = await fetch(`${import.meta.env.BASE_URL}api/symbol-precision?${qs.toString()}`, {
+        headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+      });
+      const data = await res.json() as { pricePrecision?: number; quantityPrecision?: number; error?: string };
+      if (!res.ok || typeof data.pricePrecision !== "number") {
+        throw new Error(data.error ?? "Gagal mengambil presisi dari exchange");
+      }
+      // pricePrecision = jumlah desimal harga -> tick size = 10^-dp
+      const tick = (10 ** -data.pricePrecision).toFixed(data.pricePrecision);
+      form.setValue("tickSize", tick, { shouldValidate: true, shouldDirty: true });
+      toast({
+        title: "Tick size terisi otomatis",
+        description: `${pair}: ${tick} (${data.pricePrecision} desimal)`,
+      });
+    } catch (err) {
+      toast({
+        title: "Gagal mengambil tick size",
+        description: err instanceof Error ? err.message : "Periksa pair atau koneksi",
+        variant: "destructive",
+      });
+    } finally {
+      setFillingTick(false);
+    }
+  };
+
+  // Estimasi nilai order: orderSize (coin) x harga acuan (maxBidPrice)
+  const estUsd =
+    watchOrderSize && watchMax && parseFloat(watchOrderSize) > 0 && parseFloat(watchMax) > 0
+      ? parseFloat(watchOrderSize) * parseFloat(watchMax)
+      : null;
 
   const onSubmit = (values: ConfigForm) => {
     const payload = { ...values };
@@ -308,12 +369,16 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                     <SelectItem value="kraken">Kraken</SelectItem>
                     <SelectItem value="xt">XT.com</SelectItem>
                     <SelectItem value="mexc">MEXC</SelectItem>
+                    <SelectItem value="aster">AsterDex</SelectItem>
                   </SelectContent>
                 </Select>
                 {isEdit && <FormDescription className="text-[11px]">Exchange tidak bisa diubah setelah bot dibuat.</FormDescription>}
                 <FormMessage />
               </FormItem>
             )} />
+
+            {/* Live market reference — langsung di bawah pilihan exchange */}
+            <MarketRef pair={watchPair} exchange={watchExchange} tickSize={watchTick} maxBidPrice={watchMax} holdAtMax={form.watch("holdAtMax")} />
 
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="pair" render={({ field }) => (
@@ -336,9 +401,26 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
 
               <FormField control={form.control} name="tickSize" render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tick Size</FormLabel>
+                  <FormLabel className="flex items-center justify-between">
+                    <span>Tick Size</span>
+                    {supportsPrecision && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 px-2 text-[11px] gap-1"
+                        onClick={autoFillTickSize}
+                        disabled={fillingTick || isPending}
+                      >
+                        {fillingTick ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
+                        Auto
+                      </Button>
+                    )}
+                  </FormLabel>
                   <FormControl><Input placeholder="0.1" className="font-mono" {...field} /></FormControl>
-                  <FormDescription className="text-[11px]">Kenaikan per outbid</FormDescription>
+                  <FormDescription className="text-[11px]">
+                    {supportsPrecision ? "Kenaikan per outbid · klik Auto untuk ambil dari exchange" : "Kenaikan per outbid"}
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )} />
@@ -355,21 +437,31 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
 
             <FormField control={form.control} name="orderSize" render={({ field }) => (
               <FormItem>
-                <FormLabel>Jumlah Coin per Order</FormLabel>
+                <FormLabel className="flex items-center justify-between">
+                  <span>Jumlah Coin per Order</span>
+                  {estUsd != null && (
+                    <span className="text-[11px] font-mono font-semibold text-primary tabular-nums">
+                      ≈ ${estUsd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </span>
+                  )}
+                </FormLabel>
                 <FormControl><Input placeholder="0.001" className="font-mono" {...field} /></FormControl>
-                <FormDescription className="text-[11px]">Volume aset yang dibeli per order, misal <span className="font-mono">0.001</span> BTC</FormDescription>
+                <FormDescription className="text-[11px]">
+                  Volume aset yang dibeli per order, misal <span className="font-mono">0.001</span> BTC
+                  {estUsd != null && <> · <span className="text-muted-foreground/70">estimasi = jumlah × max bid</span></>}
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )} />
 
-            {/* Advanced toggles */}
-            <div className="space-y-2">
+            {/* Advanced options — satu baris: kiri / tengah / kanan */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <FormField control={form.control} name="oneShotMode" render={({ field }) => (
-                <FormItem>
-                  <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
-                    <div>
-                      <FormLabel className="text-sm font-medium cursor-pointer">🎯 One-Shot Mode</FormLabel>
-                      <FormDescription className="text-[11px]">Berhenti otomatis setelah order pertama terisi</FormDescription>
+                <FormItem className="rounded-lg border border-border px-3 py-2.5 space-y-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <FormLabel className="text-xs font-semibold cursor-pointer block leading-tight">🎯 One-Shot</FormLabel>
+                      <FormDescription className="text-[11px] leading-tight mt-0.5">Stop setelah fill pertama</FormDescription>
                     </div>
                     <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                   </div>
@@ -377,11 +469,11 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
               )} />
 
               <FormField control={form.control} name="holdAtMax" render={({ field }) => (
-                <FormItem>
-                  <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
-                    <div>
-                      <FormLabel className="text-sm font-medium cursor-pointer">📌 Tetap di Harga Maks</FormLabel>
-                      <FormDescription className="text-[11px]">Tetap pasang order di harga maks saat saingan outbid (tidak pause)</FormDescription>
+                <FormItem className="rounded-lg border border-border px-3 py-2.5 space-y-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <FormLabel className="text-xs font-semibold cursor-pointer block leading-tight">📌 Tetap di Maks</FormLabel>
+                      <FormDescription className="text-[11px] leading-tight mt-0.5">Order di maxBid saat outbid</FormDescription>
                     </div>
                     <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                   </div>
@@ -389,21 +481,19 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
               )} />
 
               <FormField control={form.control} name="maxConsecutiveErrors" render={({ field }) => (
-                <FormItem>
-                  <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
-                    <div>
-                      <FormLabel className="text-sm font-medium">🔌 Circuit Breaker</FormLabel>
-                      <FormDescription className="text-[11px]">Stop otomatis setelah N error berturut-turut</FormDescription>
+                <FormItem className="rounded-lg border border-border px-3 py-2.5 space-y-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <FormLabel className="text-xs font-semibold block leading-tight">🔌 Circuit Breaker</FormLabel>
+                      <FormDescription className="text-[11px] leading-tight mt-0.5">Stop setelah N error</FormDescription>
                     </div>
                     <FormControl>
-                      <Input type="number" min={1} max={20} className="font-mono w-16 text-center" {...field} />
+                      <Input type="number" min={1} max={20} className="font-mono w-14 h-8 px-1 text-center shrink-0" {...field} />
                     </FormControl>
                   </div>
                 </FormItem>
               )} />
             </div>
-
-            <MarketRef pair={watchPair} exchange={watchExchange} tickSize={watchTick} maxBidPrice={watchMax} holdAtMax={form.watch("holdAtMax")} />
 
             <div className="flex justify-end gap-2 pt-2 border-t border-border">
               <Button type="button" variant="ghost" onClick={onClose} disabled={isPending}>Batal</Button>
@@ -419,7 +509,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
   );
 }
 
-// ─── Fill history panel ───────────────────────────────────────────────────────
+// --- Fill history panel -------------------------------------------------------
 
 function BotFillList({ botId }: { botId: string }) {
   const { data: fills, isLoading } = useGetBotFills(
@@ -433,22 +523,24 @@ function BotFillList({ botId }: { botId: string }) {
 
   return (
     <div className="space-y-0 max-h-44 overflow-y-auto pr-1">
-      <div className="grid grid-cols-4 gap-2 text-[10px] text-muted-foreground font-medium uppercase tracking-wider pb-1 border-b border-border/50">
+      <div className="grid grid-cols-4 gap-2 text-[11px] text-muted-foreground font-medium uppercase tracking-wider pb-1 border-b border-border/50">
         <span>Waktu</span><span>Harga</span><span>Volume</span><span className="truncate">Order ID</span>
       </div>
       {fills.map((f) => (
         <div key={f.id} className="grid grid-cols-4 gap-2 text-xs py-1 border-b border-border/20">
-          <span className="text-muted-foreground text-[10px] tabular-nums">{new Date(f.timestamp).toLocaleTimeString()}</span>
+          <span className="text-muted-foreground text-[11px] tabular-nums">{new Date(f.timestamp).toLocaleTimeString()}</span>
           <span className="font-mono text-emerald-400 font-semibold">{f.price}</span>
           <span className="font-mono">{f.volume}</span>
-          <span className="font-mono text-muted-foreground text-[10px] truncate" title={f.orderId}>{f.orderId}</span>
+          <span className="font-mono text-muted-foreground text-[11px] truncate" title={f.orderId}>{f.orderId}</span>
         </div>
       ))}
     </div>
   );
 }
 
-// ─── Inline activity log ──────────────────────────────────────────────────────
+// --- Inline activity log ------------------------------------------------------
+
+type LogFilter = "all" | "error" | "warn";
 
 function BotLogList({ botId }: { botId: string }) {
   const { data: logs, isLoading } = useGetBotLogs(
@@ -456,31 +548,88 @@ function BotLogList({ botId }: { botId: string }) {
     { limit: 100 },
     { query: { refetchInterval: 3000, queryKey: getGetBotLogsQueryKey(botId, { limit: 100 }) } }
   );
+  const [logFilter, setLogFilter] = useState<LogFilter>("all");
 
   if (isLoading) return <div className="text-xs text-muted-foreground flex items-center gap-1 py-2"><Loader2 className="w-3 h-3 animate-spin" /> Loading…</div>;
   if (!logs?.length) return <div className="text-xs text-muted-foreground py-2">Belum ada aktivitas.</div>;
 
+  const errCount = logs.filter((l) => l.level === "error").length;
+  const warnCount = logs.filter((l) => l.level === "warn").length;
+  const visibleLogs =
+    logFilter === "all" ? logs : logs.filter((l) => l.level === logFilter);
+
+  const filterBtn = (v: LogFilter, label: string, count?: number) => (
+    <button
+      key={v}
+      type="button"
+      onClick={() => setLogFilter(v)}
+      className={`h-6 px-2 rounded text-[11px] font-medium border transition-colors ${
+        logFilter === v
+          ? "bg-primary text-primary-foreground border-primary"
+          : "border-border text-muted-foreground hover:text-foreground hover:bg-secondary"
+      }`}
+    >
+      {label}
+      {count != null && count > 0 && <span className="ml-1 opacity-70">{count}</span>}
+    </button>
+  );
+
   return (
-    <div className="space-y-0.5 max-h-44 overflow-y-auto pr-1">
-      {logs.map((log) => {
-        let Icon = Info;
-        let color = "text-blue-400";
-        if (log.level === "success") { Icon = CheckCircle2; color = "text-emerald-400"; }
-        else if (log.level === "warn") { Icon = AlertCircle; color = "text-amber-400"; }
-        else if (log.level === "error") { Icon = AlertCircle; color = "text-red-400"; }
-        return (
-          <div key={log.id} className="flex items-start gap-2 font-mono text-xs py-0.5">
-            <Icon className={`w-3 h-3 mt-0.5 shrink-0 ${color}`} />
-            <span className="text-muted-foreground text-[10px] shrink-0 tabular-nums">{new Date(log.timestamp).toLocaleTimeString()}</span>
-            <span className="text-foreground/80 min-w-0 break-words">{log.message}</span>
-          </div>
-        );
-      })}
+    <div className="space-y-1">
+      <div className="flex items-center gap-1">
+        {filterBtn("all", "Semua")}
+        {filterBtn("error", "Error", errCount)}
+        {filterBtn("warn", "Warn", warnCount)}
+      </div>
+      <div className="space-y-0.5 max-h-44 overflow-y-auto pr-1">
+        {visibleLogs.length === 0 ? (
+          <div className="text-xs text-muted-foreground py-2">Tidak ada log {logFilter}.</div>
+        ) : (
+          visibleLogs.map((log) => {
+            let Icon = Info;
+            let color = "text-blue-400";
+            if (log.level === "success") { Icon = CheckCircle2; color = "text-emerald-400"; }
+            else if (log.level === "warn") { Icon = AlertCircle; color = "text-amber-400"; }
+            else if (log.level === "error") { Icon = AlertCircle; color = "text-red-400"; }
+            return (
+              <div key={log.id} className="flex items-start gap-2 font-mono text-xs py-0.5">
+                <Icon className={`w-3 h-3 mt-0.5 shrink-0 ${color}`} />
+                <span className="text-muted-foreground text-[11px] shrink-0 tabular-nums">{new Date(log.timestamp).toLocaleTimeString()}</span>
+                <span className="text-foreground/80 min-w-0 break-words">{log.message}</span>
+              </div>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }
 
-// ─── Bot volume from market ───────────────────────────────────────────────────
+// --- Total belanja dari fill history -------------------------------------------
+
+function BotSpentTotal({ botId }: { botId: string }) {
+  const { data: fills } = useGetBotFills(
+    botId,
+    { limit: 200 },
+    { query: { refetchInterval: 30000, retry: false, queryKey: getGetBotFillsQueryKey(botId, { limit: 200 }) } }
+  );
+  if (!fills?.length) return null;
+  const total = fills.reduce((acc, f) => acc + (parseFloat(f.price) || 0) * (parseFloat(f.volume) || 0), 0);
+  const qty = fills.reduce((acc, f) => acc + (parseFloat(f.volume) || 0), 0);
+  return (
+    <div className="col-span-2 border-t border-border/30 pt-2 mt-0.5 flex items-center justify-between">
+      <p className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
+        Terbeli ({fills.length} fill)
+      </p>
+      <p className="font-mono text-sm font-semibold text-emerald-400/90 tabular-nums">
+        {qty.toLocaleString("en-US", { maximumFractionDigits: 6 })} · ≈ $
+        {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+      </p>
+    </div>
+  );
+}
+
+// --- Bot volume from market ---------------------------------------------------
 
 const MARKET_QUERY_OPTS = { staleTime: 300_000, refetchOnWindowFocus: false } as const;
 
@@ -497,7 +646,7 @@ function VolumeDisplay({ data, pair }: { data: MarketTicker[] | undefined; pair:
     : `$${vol.toFixed(2)}`;
   return (
     <div className="col-span-2 border-t border-border/30 pt-2 mt-0.5">
-      <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Vol 24h</p>
+      <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Vol 24h</p>
       <p className="font-mono text-sm font-semibold text-sky-400/80 leading-tight">{label}</p>
     </div>
   );
@@ -518,14 +667,20 @@ function BotVolumeMexc({ pair }: { pair: string }) {
   const { data } = useGetMarketMexc({ query: { ...MARKET_QUERY_OPTS, queryKey: getGetMarketMexcQueryKey() } as any });
   return <VolumeDisplay data={data} pair={pair} />;
 }
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function BotVolumeAster({ pair }: { pair: string }) {
+  const { data } = useGetMarketAster({ query: { ...MARKET_QUERY_OPTS, queryKey: getGetMarketAsterQueryKey() } as any });
+  return <VolumeDisplay data={data} pair={pair} />;
+}
 
 function BotVolume({ exchange, pair }: { exchange: string; pair: string }) {
-  if (exchange === "xt")   return <BotVolumeXt pair={pair} />;
-  if (exchange === "mexc") return <BotVolumeMexc pair={pair} />;
+  if (exchange === "xt")    return <BotVolumeXt pair={pair} />;
+  if (exchange === "mexc")  return <BotVolumeMexc pair={pair} />;
+  if (exchange === "aster") return <BotVolumeAster pair={pair} />;
   return <BotVolumeKraken pair={pair} />;
 }
 
-// ─── Bot card ─────────────────────────────────────────────────────────────────
+// --- Bot card -----------------------------------------------------------------
 
 type ExpandPanel = "logs" | "fills" | null;
 
@@ -546,19 +701,19 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
   const togglePanel = (p: ExpandPanel) => setPanel((prev) => prev === p ? null : p);
 
   const handleStart = () => startBot.mutate({ botId: id }, {
-    onSuccess: () => { toast({ title: `▶ ${id} started` }); invalidate(); },
+    onSuccess: () => { toast({ title: `▶️ ${id} started` }); invalidate(); },
     onError: (err) => toast({ variant: "destructive", title: "Start failed", description: err instanceof Error ? err.message : "Error" }),
   });
 
   const handleStop = () => stopBot.mutate({ botId: id }, {
-    onSuccess: () => { toast({ title: `⏹ ${id} stopped` }); invalidate(); },
+    onSuccess: () => { toast({ title: `⏹️ ${id} stopped` }); invalidate(); },
     onError: (err) => toast({ variant: "destructive", title: "Stop failed", description: err instanceof Error ? err.message : "Error" }),
   });
 
   const handleDelete = () => {
     if (!confirm(`Hapus bot ${id}? Order terbuka akan dibatalkan.`)) return;
     deleteBot.mutate({ botId: id }, {
-      onSuccess: () => { toast({ title: `🗑 ${id} dihapus` }); invalidate(); },
+      onSuccess: () => { toast({ title: `🗑️ ${id} dihapus` }); invalidate(); },
       onError: (err) => toast({ variant: "destructive", title: "Delete failed", description: err instanceof Error ? err.message : "Error" }),
     });
   };
@@ -597,7 +752,7 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
               <RunningDot running={status.running} />
             </div>
             {lastActivity && (
-              <p className="text-[10px] text-muted-foreground leading-none mt-0.5">Aktivitas {lastActivity}</p>
+              <p className="text-[11px] text-muted-foreground leading-none mt-0.5">Aktivitas {lastActivity}</p>
             )}
           </div>
         </div>
@@ -625,31 +780,32 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
       {/* Stats grid */}
       <div className="mx-4 mb-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg bg-muted/30 border border-border/40 px-3 py-3">
         <div>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Order</p>
+          <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Order</p>
           <p className="font-mono text-sm font-bold text-primary leading-tight">{status.currentOrderPrice ?? "—"}</p>
-          <p className="font-mono text-[11px] text-muted-foreground">× {status.currentOrderVolume ?? config.orderSize}</p>
+          <p className="font-mono text-[11px] text-muted-foreground">· {status.currentOrderVolume ?? config.orderSize}</p>
         </div>
         <div>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Top Bid</p>
+          <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Top Bid</p>
           <p className="font-mono text-sm font-bold text-emerald-400 leading-tight">{status.topBidPrice ?? "—"}</p>
           <p className="font-mono text-[11px] text-muted-foreground">max {config.maxBidPrice}</p>
         </div>
         <div>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Siklus</p>
+          <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Siklus</p>
           <p className="font-mono text-sm font-semibold leading-tight">{status.cycleCount}</p>
         </div>
         <div>
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Terkunci</p>
+          <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Terkunci</p>
           <p className="font-mono text-sm font-semibold text-amber-400/80 leading-tight">{lockedUsd != null ? `~${lockedUsd}` : "—"}</p>
         </div>
         <BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} />
+        <BotSpentTotal botId={id} />
       </div>
 
       {/* Last action */}
       {status.lastAction && (
         <div className="px-4 pb-3 -mt-1">
           <p className="text-[11px] text-muted-foreground truncate flex items-center gap-1" title={status.lastAction}>
-            <span className="text-muted-foreground/50">→</span>{status.lastAction}
+            <span className="text-muted-foreground/50">·</span>{status.lastAction}
           </p>
         </div>
       )}
@@ -709,7 +865,7 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
   );
 }
 
-// ─── Main dashboard ───────────────────────────────────────────────────────────
+// --- Main dashboard -----------------------------------------------------------
 
 export default function Dashboard() {
   const { data: bots, isLoading } = useListBots({
@@ -718,6 +874,7 @@ export default function Dashboard() {
   const { data: krakenBalances } = useGetAccountBalance({ query: { refetchInterval: 30000, queryKey: getGetAccountBalanceQueryKey() } });
   const { data: xtBalances } = useGetXtBalance({ query: { refetchInterval: 300000, retry: false, queryKey: getGetXtBalanceQueryKey() } });
   const { data: mexcBalances } = useGetMexcBalance({ query: { refetchInterval: 300000, retry: false, queryKey: getGetMexcBalanceQueryKey() } });
+  const { data: asterBalances } = useGetAsterBalance({ query: { refetchInterval: 300000, retry: false, queryKey: getGetAsterBalanceQueryKey() } });
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -730,10 +887,11 @@ export default function Dashboard() {
   const [krakenOpen, setKrakenOpen] = useState(false);
   const [xtOpen, setXtOpen] = useState(false);
   const [mexcOpen, setMexcOpen] = useState(false);
+  const [asterOpen, setAsterOpen] = useState(false);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "running" | "stopped">("all");
-  const [exchangeFilter, setExchangeFilter] = useState<"all" | "kraken" | "xt" | "mexc">("all");
+  const [exchangeFilter, setExchangeFilter] = useState<"all" | "kraken" | "xt" | "mexc" | "aster">("all");
 
   const openAdd = () => { setEditBot(null); setDialogOpen(true); };
   const openEdit = (bot: BotInstance) => { setEditBot(bot); setDialogOpen(true); };
@@ -746,13 +904,14 @@ export default function Dashboard() {
         method: "POST",
         headers: { Authorization: `Bearer ${getToken() ?? ""}` },
       });
-      const data = await res.json() as { botsTopped: number; krakenCancelled: number; xtCancelled: number; mexcCancelled?: number; errors: string[] };
+      const data = await res.json() as { botsTopped: number; krakenCancelled: number; xtCancelled: number; mexcCancelled?: number; asterCancelled?: number; errors: string[] };
       queryClient.invalidateQueries({ queryKey: getListBotsQueryKey() });
       const parts: string[] = [];
       if (data.botsTopped > 0) parts.push(`${data.botsTopped} bot dihentikan`);
       if (data.krakenCancelled > 0) parts.push(`${data.krakenCancelled} order Kraken dibatalkan`);
       if (data.xtCancelled > 0) parts.push(`${data.xtCancelled} pair XT dibersihkan`);
       if (data.mexcCancelled && data.mexcCancelled > 0) parts.push(`${data.mexcCancelled} pair MEXC dibersihkan`);
+      if (data.asterCancelled && data.asterCancelled > 0) parts.push(`${data.asterCancelled} pair Aster dibersihkan`);
       toast({
         title: "Emergency Stop selesai",
         description: parts.length > 0 ? parts.join(" · ") : "Tidak ada order aktif yang ditemukan",
@@ -772,8 +931,22 @@ export default function Dashboard() {
   const pausedCount = bots?.filter(isPausedAtMax).length ?? 0;
   const cbCount = bots?.filter((b) => b.status.circuitBreakerTripped).length ?? 0;
 
+  // Total modal = saldo USD di semua exchange (ZUSD Kraken + USDT di exchange lain)
+  const sumUsd = (list: Array<{ currency: string; available: string; frozen: string }> | undefined) =>
+    list?.reduce((acc, a) => {
+      if (a.currency.toUpperCase() !== "USDT") return acc;
+      return acc + (parseFloat(a.available) || 0) + (parseFloat(a.frozen) || 0);
+    }, 0) ?? 0;
+  const krakenUsdTotal = krakenBalances?.reduce((acc, a) => {
+    if (a.asset !== "ZUSD") return acc;
+    return acc + (parseFloat(a.balance) || 0);
+  }, 0) ?? 0;
+  const totalCapital =
+    krakenUsdTotal + sumUsd(xtBalances) + sumUsd(mexcBalances) + sumUsd(asterBalances);
+  const hasCapital = totalCapital > 0;
+
   const visibleBots = (bots ?? []).filter((b) => {
-    const exc = (b.config.exchange ?? "kraken") as "kraken" | "xt" | "mexc";
+    const exc = (b.config.exchange ?? "kraken") as "kraken" | "xt" | "mexc" | "aster";
     if (!isEnabled(exc)) return false;
     if (exchangeFilter !== "all" && exc !== exchangeFilter) return false;
     if (statusFilter === "running" && !b.status.running) return false;
@@ -803,6 +976,14 @@ export default function Dashboard() {
                 ].filter(Boolean).join(" · ")
               : "Belum ada bot"}
           </p>
+          {hasCapital && (
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Total modal:{" "}
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                ${totalCapital.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </span>
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <Button
@@ -857,7 +1038,7 @@ export default function Dashboard() {
 
           {/* Exchange filter */}
           <div className="w-px h-5 bg-border/60 hidden sm:block" />
-          {(["all", "kraken", "xt", "mexc"] as const).map((v) => (
+          {(["all", "kraken", "xt", "mexc", "aster"] as const).map((v) => (
             <button
               key={v}
               onClick={() => setExchangeFilter(v)}
@@ -867,7 +1048,7 @@ export default function Dashboard() {
                   : "border-border text-muted-foreground hover:text-foreground hover:bg-secondary"
               }`}
             >
-              {v === "all" ? "Exchange" : v === "kraken" ? "Kraken" : v === "xt" ? "XT" : "MEXC"}
+              {v === "all" ? "Exchange" : v === "kraken" ? "Kraken" : v === "xt" ? "XT" : v === "mexc" ? "MEXC" : "Aster"}
             </button>
           ))}
 
@@ -884,18 +1065,19 @@ export default function Dashboard() {
       )}
 
       {/* Balance cards — Kraken, XT & MEXC collapsible */}
-      {(krakenBalances?.length || xtBalances?.length || mexcBalances?.length) ? (
+      {(krakenBalances?.length || xtBalances?.length || mexcBalances?.length || asterBalances?.length) ? (
         <div className={`grid grid-cols-1 gap-3 ${
           [
             isEnabled("kraken") && krakenBalances && krakenBalances.length > 0,
             isEnabled("xt") && xtBalances && xtBalances.length > 0,
             isEnabled("mexc") && mexcBalances && mexcBalances.length > 0,
+            isEnabled("aster") && asterBalances && asterBalances.length > 0,
           ].filter(Boolean).length > 1
             ? "sm:grid-cols-2"
             : ""
         }`}>
 
-          {/* ── Kraken ── */}
+          {/* -- Kraken -- */}
           {isEnabled("kraken") && krakenBalances && krakenBalances.length > 0 && (() => {
             const usd   = krakenBalances.find((a) => a.asset === "ZUSD");
             const free  = usd?.free  != null ? parseFloat(usd.free)    : null;
@@ -914,12 +1096,12 @@ export default function Dashboard() {
                     <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #7c3aed 80%, #4f46e5)" }}>K</div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">Kraken</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">Saldo akun</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
                     </div>
                     <div className="flex items-center gap-2">
                       {total != null && (
                         <span className="font-mono text-sm font-semibold tabular-nums">
-                          <span className="text-[10px] text-muted-foreground">$</span>
+                          <span className="text-[11px] text-muted-foreground">$</span>
                           {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       )}
@@ -934,10 +1116,10 @@ export default function Dashboard() {
                         <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
                       </div>
                       <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[10px] text-emerald-500 font-medium">bebas {free != null ? `$${free.toFixed(2)}` : "—"}</span>
+                        <span className="text-[11px] text-emerald-500 font-medium">bebas {free != null ? `$${free.toFixed(2)}` : "—"}</span>
                         {used != null && used > 0 && (
-                          <><span className="text-[10px] text-muted-foreground/50">·</span>
-                          <span className="text-[10px] text-amber-500 font-medium">pakai ${used.toFixed(2)}</span></>
+                          <><span className="text-[11px] text-muted-foreground/50">·</span>
+                          <span className="text-[11px] text-amber-500 font-medium">pakai ${used.toFixed(2)}</span></>
                         )}
                       </div>
                     </div>
@@ -960,7 +1142,7 @@ export default function Dashboard() {
                             <span className="text-xs font-medium text-muted-foreground">{label}</span>
                           </div>
                           <p className="font-mono text-sm font-semibold tabular-nums">
-                            {isUSD ? <span className="text-[10px] text-muted-foreground mr-0.5">$</span> : null}
+                            {isUSD ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
                             {bal.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
                           </p>
                         </div>
@@ -972,7 +1154,7 @@ export default function Dashboard() {
             );
           })()}
 
-          {/* ── XT.com ── */}
+          {/* -- XT.com -- */}
           {isEnabled("xt") && xtBalances && xtBalances.length > 0 && (() => {
             const usdt    = xtBalances.find((a) => a.currency.toUpperCase() === "USDT");
             const avail   = usdt ? parseFloat(usdt.available) : null;
@@ -991,12 +1173,12 @@ export default function Dashboard() {
                     <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #0ea5e9 85%, #0284c7)" }}>XT</div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">XT.com</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">Saldo akun</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
                     </div>
                     <div className="flex items-center gap-2">
                       {total != null && (
                         <span className="font-mono text-sm font-semibold tabular-nums">
-                          <span className="text-[10px] text-muted-foreground">$</span>
+                          <span className="text-[11px] text-muted-foreground">$</span>
                           {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       )}
@@ -1011,10 +1193,10 @@ export default function Dashboard() {
                         <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
                       </div>
                       <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[10px] text-emerald-500 font-medium">bebas {avail != null ? `$${avail.toFixed(2)}` : "—"}</span>
+                        <span className="text-[11px] text-emerald-500 font-medium">bebas {avail != null ? `$${avail.toFixed(2)}` : "—"}</span>
                         {frozen != null && frozen > 0 && (
-                          <><span className="text-[10px] text-muted-foreground/50">·</span>
-                          <span className="text-[10px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
+                          <><span className="text-[11px] text-muted-foreground/50">·</span>
+                          <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
                         )}
                       </div>
                     </div>
@@ -1039,7 +1221,7 @@ export default function Dashboard() {
                             <span className="text-xs font-medium text-muted-foreground">{label}</span>
                           </div>
                           <p className="font-mono text-sm font-semibold tabular-nums">
-                            {isUSDT ? <span className="text-[10px] text-muted-foreground mr-0.5">$</span> : null}
+                            {isUSDT ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
                             {tot.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
                           </p>
                         </div>
@@ -1051,7 +1233,7 @@ export default function Dashboard() {
             );
           })()}
 
-          {/* ── MEXC ── */}
+          {/* -- MEXC -- */}
           {isEnabled("mexc") && mexcBalances && mexcBalances.length > 0 && (() => {
             const usdt    = mexcBalances.find((a) => a.currency.toUpperCase() === "USDT");
             const avail   = usdt ? parseFloat(usdt.available) : null;
@@ -1069,12 +1251,12 @@ export default function Dashboard() {
                     <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #0f766e 85%, #115e59)" }}>MX</div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">MEXC</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">Saldo akun</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
                     </div>
                     <div className="flex items-center gap-2">
                       {total != null && (
                         <span className="font-mono text-sm font-semibold tabular-nums">
-                          <span className="text-[10px] text-muted-foreground">$</span>
+                          <span className="text-[11px] text-muted-foreground">$</span>
                           {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </span>
                       )}
@@ -1088,10 +1270,10 @@ export default function Dashboard() {
                         <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
                       </div>
                       <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[10px] text-emerald-500 font-medium">bebas {avail != null ? `${avail.toFixed(2)}` : "—"}</span>
+                        <span className="text-[11px] text-emerald-500 font-medium">bebas {avail != null ? `${avail.toFixed(2)}` : "—"}</span>
                         {frozen != null && frozen > 0 && (
-                          <><span className="text-[10px] text-muted-foreground/50">·</span>
-                          <span className="text-[10px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
+                          <><span className="text-[11px] text-muted-foreground/50">·</span>
+                          <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
                         )}
                       </div>
                     </div>
@@ -1115,7 +1297,83 @@ export default function Dashboard() {
                             <span className="text-xs font-medium text-muted-foreground">{label}</span>
                           </div>
                           <p className="font-mono text-sm font-semibold tabular-nums">
-                            {isUSDT ? <span className="text-[10px] text-muted-foreground mr-0.5">$</span> : null}
+                            {isUSDT ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
+                            {tot.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* Aster */}
+          {isEnabled("aster") && asterBalances && asterBalances.length > 0 && (() => {
+            const usdt    = asterBalances.find((a) => a.currency.toUpperCase() === "USDT");
+            const avail   = usdt ? parseFloat(usdt.available) : null;
+            const frozen  = usdt ? parseFloat(usdt.frozen)    : null;
+            const total   = avail != null && frozen != null ? avail + frozen : null;
+            const freePct = (total && total > 0 && avail != null) ? (avail / total) * 100 : 100;
+            return (
+              <div className="bg-card border border-border rounded-xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setAsterOpen((v) => !v)}
+                  className="w-full text-left"
+                >
+                  <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #7c2d12 6%, transparent)" }}>
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #7c2d12 85%, #9a3412)" }}>AS</div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold leading-none">AsterDex</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {total != null && (
+                        <span className="font-mono text-sm font-semibold tabular-nums">
+                          <span className="text-[11px] text-muted-foreground">$</span>
+                          {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      )}
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
+                      {asterOpen ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                    </div>
+                  </div>
+                  {total != null && (
+                    <div className="px-4 pb-3 pt-1" style={{ background: "color-mix(in srgb, #7c2d12 6%, transparent)" }}>
+                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                        <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                      </div>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <span className="text-[11px] text-emerald-500 font-medium">bebas {avail != null ? `${avail.toFixed(2)}` : "—"}</span>
+                        {frozen != null && frozen > 0 && (
+                          <><span className="text-[11px] text-muted-foreground/50">·</span>
+                          <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </button>
+                {asterOpen && (
+                  <div className="divide-y divide-border/50 border-t border-border">
+                    {asterBalances.map((a) => {
+                      const isUSDT  = a.currency.toUpperCase() === "USDT";
+                      const av      = parseFloat(a.available);
+                      const fr      = parseFloat(a.frozen);
+                      const tot     = av + fr;
+                      const dp      = isUSDT ? 2 : tot < 0.01 ? 6 : 4;
+                      const label   = a.currency.toUpperCase();
+                      return (
+                        <div key={a.currency} className="flex items-center justify-between px-4 py-2.5">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center">
+                              <span className="text-[9px] font-bold text-muted-foreground">{label.slice(0, 3)}</span>
+                            </div>
+                            <span className="text-xs font-medium text-muted-foreground">{label}</span>
+                          </div>
+                          <p className="font-mono text-sm font-semibold tabular-nums">
+                            {isUSDT ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
                             {tot.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
                           </p>
                         </div>
@@ -1198,8 +1456,8 @@ export default function Dashboard() {
               <div className="space-y-2 text-sm text-muted-foreground">
                 <p>Ini akan melakukan <span className="font-semibold text-foreground">dua hal sekaligus</span>:</p>
                 <div className="pl-3 border-l-2 border-border space-y-1">
-                  <p>— Menghentikan semua bot yang sedang berjalan</p>
-                  <p>— Membatalkan semua order beli terbuka di semua exchange (Kraken, XT &amp; MEXC)</p>
+                  <p>• Menghentikan semua bot yang sedang berjalan</p>
+                  <p>• Membatalkan semua order beli terbuka di semua exchange (Kraken, XT &amp; MEXC)</p>
                 </div>
                 <p className="text-amber-400 font-medium">Bot tidak dihapus — kamu bisa start ulang kapan saja.</p>
               </div>

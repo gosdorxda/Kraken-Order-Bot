@@ -1,13 +1,15 @@
 import { Router, type IRouter } from "express";
 import { botManager } from "../lib/botManager";
 import { fetchOrderBook, fetchMarket, emergencyCancelAllKrakenBuyOrders } from "../lib/krakenBot";
-import { fetchXtOrderBook, XtClient } from "../lib/xtClient";
-import { fetchMexcOrderBook, MexcClient } from "../lib/mexcClient";
+import { fetchXtOrderBook, XtClient, fetchXtSymbolPrecision } from "../lib/xtClient";
+import { fetchMexcOrderBook, MexcClient, fetchMexcSymbolPrecision } from "../lib/mexcClient";
+import { fetchAsterOrderBook, AsterClient, fetchAsterSymbolPrecision } from "../lib/asterClient";
 import { fetchAscendexMarket } from "../lib/ascendexMarket";
 import { fetchXtMarket } from "../lib/xtMarket";
 import { fetchBiconomyMarket } from "../lib/biconomyMarket";
 import { fetchBitrueMarket } from "../lib/bitrueMarket";
 import { fetchMexcMarket } from "../lib/mexcMarket";
+import { fetchAsterMarket } from "../lib/asterMarket";
 import {
   CreateBotBody,
   UpdateBotConfigBody,
@@ -195,7 +197,9 @@ router.get("/bots/:botId/orderbook", async (req, res): Promise<void> => {
       ? await fetchXtOrderBook(pair)
       : config.exchange === "mexc"
         ? await fetchMexcOrderBook(pair)
-        : await fetchOrderBook(pair);
+        : config.exchange === "aster"
+          ? await fetchAsterOrderBook(pair)
+          : await fetchOrderBook(pair);
     res.json(
       GetBotOrderBookResponse.parse({
         pair,
@@ -220,7 +224,9 @@ router.get("/orderbook", async (req, res): Promise<void> => {
       ? await fetchXtOrderBook(qp.data.pair)
       : qp.data.exchange === "mexc"
         ? await fetchMexcOrderBook(qp.data.pair)
-        : await fetchOrderBook(qp.data.pair);
+        : qp.data.exchange === "aster"
+          ? await fetchAsterOrderBook(qp.data.pair)
+          : await fetchOrderBook(qp.data.pair);
     res.json(
       GetOrderBookResponse.parse({
         pair: qp.data.pair,
@@ -231,6 +237,37 @@ router.get("/orderbook", async (req, res): Promise<void> => {
     );
   } catch (err) {
     req.log.error({ err }, "orderbook fetch failed");
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+/**
+ * GET /api/symbol-precision?exchange=xt|mexc|aster&pair=BTCUSDT
+ * Returns exchange-driven price/quantity decimals so the UI can auto-fill tickSize.
+ * Kraken is not supported (no equivalent public endpoint) -> 404.
+ */
+router.get("/symbol-precision", async (req, res): Promise<void> => {
+  const exchange = String(req.query["exchange"] ?? "");
+  const pair = String(req.query["pair"] ?? "").trim();
+  if (!pair) {
+    res.status(400).json({ error: "pair query param required" });
+    return;
+  }
+  try {
+    let result: { pricePrecision: number; quantityPrecision: number };
+    if (exchange === "xt") {
+      result = await fetchXtSymbolPrecision(pair);
+    } else if (exchange === "mexc") {
+      const r = await fetchMexcSymbolPrecision(pair);
+      result = { pricePrecision: r.pricePrecision, quantityPrecision: 8 };
+    } else if (exchange === "aster") {
+      result = await fetchAsterSymbolPrecision(pair);
+    } else {
+      res.status(404).json({ error: `precision not available for exchange '${exchange}'` });
+      return;
+    }
+    res.json(result);
+  } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }
 });
@@ -303,17 +340,27 @@ router.get("/market/mexc", async (_req, res): Promise<void> => {
   }
 });
 
+router.get("/market/aster", async (_req, res): Promise<void> => {
+  try {
+    const tickers = await fetchAsterMarket();
+    res.json(tickers);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
 /**
  * POST /api/emergency-stop
  * Nuclear option: stop ALL running bots + cancel ALL open buy orders on every exchange.
  * Does NOT delete bots — just stops them and wipes open orders.
  */
 router.post("/emergency-stop", async (req, res): Promise<void> => {
-  const results: { botsTopped: number; krakenCancelled: number; xtCancelled: number; mexcCancelled: number; errors: string[] } = {
+  const results: { botsTopped: number; krakenCancelled: number; xtCancelled: number; mexcCancelled: number; asterCancelled: number; errors: string[] } = {
     botsTopped: 0,
     krakenCancelled: 0,
     xtCancelled: 0,
     mexcCancelled: 0,
+    asterCancelled: 0,
     errors: [],
   };
 
@@ -383,6 +430,31 @@ router.post("/emergency-stop", async (req, res): Promise<void> => {
       }
     } catch (err) {
       results.errors.push(`MEXC client init: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  // 5. Cancel all Aster buy orders for every configured Aster pair
+  const asterPairs = allBots
+    .filter((b) => b.config.exchange === "aster")
+    .map((b) => b.config.pair);
+  if (asterPairs.length > 0) {
+    try {
+      const asterClient = new AsterClient(
+        process.env["ASTER_USER"] ?? "",
+        process.env["ASTER_SIGNER"] ?? "",
+        process.env["ASTER_SIGNER_PRIVATE_KEY"] ?? "",
+        process.env["ASTER_CHAIN"] === "Testnet" ? "Testnet" : "Mainnet"
+      );
+      for (const pair of asterPairs) {
+        try {
+          await asterClient.cancelAllOpenBuyOrders(pair);
+          results.asterCancelled++;
+        } catch (err) {
+          results.errors.push(`Aster cancel ${pair}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    } catch (err) {
+      results.errors.push(`Aster client init: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 

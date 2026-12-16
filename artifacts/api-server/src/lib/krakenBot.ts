@@ -12,7 +12,7 @@ export interface BotConfig {
   oneShotMode: boolean;
   holdAtMax?: boolean;
   maxConsecutiveErrors: number;
-  exchange?: "kraken" | "xt" | "mexc";
+  exchange?: "kraken" | "xt" | "mexc" | "aster";
 }
 
 export interface BotLog {

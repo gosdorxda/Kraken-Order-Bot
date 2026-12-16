@@ -3,3 +3,4 @@
 - [Startup order deduplication](startup-order-dedup.md) — cancelAllOpenBuyOrders() must run centrally in BotManager.initialize() before any bot starts; per-bot cancel races during rolling restarts cause duplicate orders.
 - [XT.com API signing](xt-api-signing.md) — sapi.xt.com uses two schemes: old X-XT-* for orders, new validate-* for balance; balance endpoint is `/v4/balances` (plural, no params).
 - [MEXC API integration](mexc-api-signing.md) — flat HMAC-SHA256 over the query string for all verbs; order params go in query NOT body; precision from `quotePrecision` because PRICE_FILTER is usually absent.
+- [AsterDex API signing](asterdex-api-signing.md) — V3 uses EIP-712 (domain `AsterSignTransaction`, chainId 1666) signed by an Agent/API wallet; needs `canSpotTrade`; authenticated endpoints blocked until main wallet deposits.

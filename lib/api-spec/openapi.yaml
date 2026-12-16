@@ -431,7 +431,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [kraken, xt, mexc]
+            enum: [kraken, xt, mexc, aster]
             default: kraken
       responses:
         "200":
@@ -553,6 +553,27 @@ paths:
                   $ref: "#/components/schemas/MarketTicker"
         "500":
           description: Bitrue API error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /market/aster:
+    get:
+      operationId: getMarketAster
+      tags: [bots]
+      summary: Get all USDT spot pairs from AsterDex with ticker data
+      responses:
+        "200":
+          description: Aster market tickers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MarketTicker"
+        "500":
+          description: Aster API error
           content:
             application/json:
               schema:
@@ -694,6 +715,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /account/aster-balance:
+    get:
+      operationId: getAsterBalance
+      tags: [account]
+      summary: Get AsterDex account balance
+      responses:
+        "200":
+          description: Aster account balances
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AsterAssetBalance"
+        "500":
+          description: Aster API error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /account/balance:
     get:
       operationId: getAccountBalance
@@ -803,7 +845,7 @@ components:
           default: 5
         exchange:
           type: string
-          enum: [kraken, xt, mexc]
+          enum: [kraken, xt, mexc, aster]
           default: kraken
 
     BotConfigInput:
@@ -833,7 +875,7 @@ components:
           default: 5
         exchange:
           type: string
-          enum: [kraken, xt, mexc]
+          enum: [kraken, xt, mexc, aster]
           default: kraken
 
     BotStatus:
@@ -1011,7 +1053,7 @@ components:
 
     ServerInfo:
       type: object
-      required: [publicIp, ipError, krakenConnected, krakenError, xtConnected, xtError, mexcConnected, mexcError]
+      required: [publicIp, ipError, krakenConnected, krakenError, xtConnected, xtError, mexcConnected, mexcError, asterConnected, asterError]
       properties:
         publicIp:
           type: ["string", "null"]
@@ -1028,6 +1070,10 @@ components:
         mexcConnected:
           type: boolean
         mexcError:
+          type: ["string", "null"]
+        asterConnected:
+          type: boolean
+        asterError:
           type: ["string", "null"]
 
     AssetBalance:
@@ -1055,6 +1101,17 @@ components:
           type: string
 
     MexcAssetBalance:
+      type: object
+      required: [currency, available, frozen]
+      properties:
+        currency:
+          type: string
+        available:
+          type: string
+        frozen:
+          type: string
+
+    AsterAssetBalance:
       type: object
       required: [currency, available, frozen]
       properties:

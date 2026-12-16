@@ -5,6 +5,7 @@ import {
   useGetMarketBiconomy, getGetMarketBiconomyQueryKey,
   useGetMarketBitrue, getGetMarketBitrueQueryKey,
   useGetMarketMexc, getGetMarketMexcQueryKey,
+  useGetMarketAster, getGetMarketAsterQueryKey,
 } from "@workspace/api-client-react";
 import type { MarketTicker } from "@workspace/api-client-react";
 import {
@@ -14,7 +15,7 @@ import {
 
 type SortKey = keyof Pick<MarketTicker, "displayName" | "last" | "change24h" | "bid" | "ask" | "spread" | "spreadPct" | "volume24h">;
 type SortDir = "asc" | "desc";
-type Exchange = "kraken" | "xt" | "biconomy" | "bitrue" | "mexc";
+type Exchange = "kraken" | "xt" | "biconomy" | "bitrue" | "mexc" | "aster";
 
 const PAGE_SIZE = 50;
 
@@ -50,6 +51,7 @@ function tradeUrl(exchange: Exchange, pair: string, displayName: string) {
   if (exchange === "biconomy") return `https://www.biconomy.com/exchange/${pair}`;
   if (exchange === "bitrue")   return `https://www.bitrue.com/trade/${pair.replace(/USDT$/i, "").toLowerCase()}_usdt`;
   if (exchange === "mexc")     return `https://www.mexc.com/exchange/${pair.replace(/USDT$/i, "")}_USDT`;
+  if (exchange === "aster")    return `https://www.asterdex.com/en/trade/spot/${pair}`;
   return `https://pro.kraken.com/app/trade/${displayName.toLowerCase().replace("/", "-")}`;
 }
 
@@ -451,12 +453,15 @@ export default function Market() {
   const bitrue   = useGetMarketBitrue({ query: { ...queryOpts, queryKey: getGetMarketBitrueQueryKey() } as any });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mexc     = useGetMarketMexc({ query: { ...queryOpts, queryKey: getGetMarketMexcQueryKey() } as any });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const aster    = useGetMarketAster({ query: { ...queryOpts, queryKey: getGetMarketAsterQueryKey() } as any });
 
   const active = exchange === "kraken"   ? kraken
     : exchange === "xt"       ? xt
     : exchange === "biconomy" ? biconomy
     : exchange === "bitrue"   ? bitrue
-    : mexc;
+    : exchange === "mexc"     ? mexc
+    : aster;
 
   const isIdle = !active.isFetching && active.dataUpdatedAt === 0;
 
@@ -484,6 +489,9 @@ export default function Market() {
         </ExchangeTab>
         <ExchangeTab active={exchange === "mexc"} onClick={() => setExchange("mexc")}>
           MEXC <span className="text-xs opacity-60 ml-1">USDT</span>
+        </ExchangeTab>
+        <ExchangeTab active={exchange === "aster"} onClick={() => setExchange("aster")}>
+          Aster <span className="text-xs opacity-60 ml-1">USDT</span>
         </ExchangeTab>
       </div>
 
