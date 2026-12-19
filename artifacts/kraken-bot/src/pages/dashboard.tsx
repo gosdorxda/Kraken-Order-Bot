@@ -769,7 +769,7 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
       {/* Card header: pair + exchange + dot + icon actions */}
       <div className="flex items-start justify-between px-4 pt-4 pb-2 gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <ExchangeIcon exchange={config.exchange ?? "kraken"} size={28} />
+          <ExchangeIcon exchange={config.exchange ?? "kraken"} size={36} />
           <div className="min-w-0 flex-1">
             {/* Baris 1: nama pair + badge status */}
             <div className="flex items-center gap-1.5">
@@ -779,13 +779,13 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
               )}
               <PositionChip bot={bot} />
             </div>
-            {/* Baris 2: tinggi selalu sama (min-h) supaya nama pair tidak "jedug"
-                saat teks aktivitas muncul / hilang. Info terbeli di kanan. */}
-            <div className="flex items-center justify-between gap-2 mt-0.5 min-h-[14px]">
+            {/* Baris 2: tinggi selalu sama (min-h) supaya nama pair tidak "jedug".
+                Urutan rata kiri: info terbeli dulu, lalu teks aktivitas. */}
+            <div className="flex items-center gap-2 mt-0.5 min-h-[14px]">
+              <BotSpentTotal botId={id} variant="inline" />
               <p className="text-[11px] text-muted-foreground leading-none truncate">
                 {lastActivity ? `Aktivitas ${lastActivity}` : "\u00A0"}
               </p>
-              <BotSpentTotal botId={id} variant="inline" />
             </div>
           </div>
         </div>
@@ -1055,7 +1055,7 @@ function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) 
         {/* Desktop: satu baris penuh */}
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <ExchangeIcon exchange={config.exchange ?? "kraken"} size={22} />
+            <ExchangeIcon exchange={config.exchange ?? "kraken"} size={32} />
             <button
               type="button"
               onClick={() => setPanel((p) => (p === "logs" ? null : "logs"))}
@@ -1066,7 +1066,7 @@ function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) 
               {quote && <span className="text-[11px] text-muted-foreground font-mono shrink-0">/{quote}</span>}
             </button>
           </div>
-          <p className="text-[11px] text-muted-foreground truncate mt-0.5 pl-[30px]">{lastActionLine}</p>
+          <p className="text-[11px] text-muted-foreground truncate mt-0.5 pl-10">{lastActionLine}</p>
         </div>
 
         {/* Status + info terbeli (sejajar) */}
@@ -1085,7 +1085,7 @@ function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) 
       <div className="sm:hidden px-4 py-2.5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
-            <ExchangeIcon exchange={config.exchange ?? "kraken"} size={22} />
+            <ExchangeIcon exchange={config.exchange ?? "kraken"} size={26} />
             <button
               type="button"
               onClick={() => setPanel((p) => (p === "logs" ? null : "logs"))}
@@ -1113,7 +1113,7 @@ function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) 
       {/* Panel expand: log / fill */}
       {panel && (
         <div className="px-4 pb-3 pt-1 bg-background/40 border-t border-border/40">
-          <div className="pl-[30px]">
+          <div className="pl-9 sm:pl-10">
             {panel === "logs" ? <BotLogList botId={id} /> : <BotFillList botId={id} />}
           </div>
         </div>
