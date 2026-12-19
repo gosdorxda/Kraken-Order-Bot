@@ -29,12 +29,14 @@ import type {
   BotLog,
   ErrorResponse,
   FillRecord,
+  FillsStats,
   FillsSummary,
   GateAssetBalance,
   GetAllFillsParams,
   GetAllLogsParams,
   GetBotFillsParams,
   GetBotLogsParams,
+  GetFillsStatsParams,
   GetOrderBookParams,
   HealthStatus,
   KucoinAssetBalance,
@@ -1111,6 +1113,90 @@ export function useGetAllLogs<TData = Awaited<ReturnType<typeof getAllLogs>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAllLogsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetFillsStatsUrl = (params?: GetFillsStatsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/fills/stats?${stringifiedParams}` : `/api/fills/stats`
+}
+
+/**
+ * @summary Aggregated fill statistics by day, exchange and pair (from persisted fill history)
+ */
+export const getFillsStats = async (params?: GetFillsStatsParams, options?: RequestInit): Promise<FillsStats> => {
+
+  return customFetch<FillsStats>(getGetFillsStatsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFillsStatsQueryKey = (params?: GetFillsStatsParams,) => {
+    return [
+    `/api/fills/stats`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetFillsStatsQueryOptions = <TData = Awaited<ReturnType<typeof getFillsStats>>, TError = ErrorType<ErrorResponse>>(params?: GetFillsStatsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFillsStats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFillsStatsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFillsStats>>> = ({ signal }) => getFillsStats(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFillsStats>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFillsStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getFillsStats>>>
+export type GetFillsStatsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Aggregated fill statistics by day, exchange and pair (from persisted fill history)
+ */
+
+export function useGetFillsStats<TData = Awaited<ReturnType<typeof getFillsStats>>, TError = ErrorType<ErrorResponse>>(
+ params?: GetFillsStatsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFillsStats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFillsStatsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

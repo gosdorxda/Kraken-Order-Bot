@@ -95,13 +95,14 @@ export async function fetchXtOrderBook(
  */
 export async function fetchXtSymbolPrecision(
   symbol: string
-): Promise<{ pricePrecision: number; quantityPrecision: number }> {
+): Promise<{ pricePrecision: number; quantityPrecision: number; tickSize?: string }> {
   try {
     const url = `${BASE_URL}/v4/public/symbol?symbol=${encodeURIComponent(symbol)}`;
     const resp = await fetch(url);
     if (!resp.ok) return { pricePrecision: 8, quantityPrecision: 8 };
     const json = (await resp.json()) as any;
     const s = json.result?.symbols?.[0] ?? json.result;
+    // XT tidak menyediakan tick size eksplisit — hanya pricePrecision (desimal).
     return {
       pricePrecision: typeof s?.pricePrecision === "number" ? s.pricePrecision : 8,
       quantityPrecision: typeof s?.quantityPrecision === "number" ? s.quantityPrecision : 8,

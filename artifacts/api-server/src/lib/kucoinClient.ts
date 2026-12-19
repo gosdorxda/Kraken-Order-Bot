@@ -49,7 +49,7 @@ export async function fetchKucoinOrderBook(
  */
 export async function fetchKucoinSymbolPrecision(
   symbol: string
-): Promise<{ pricePrecision: number; quantityPrecision: number }> {
+): Promise<{ pricePrecision: number; quantityPrecision: number; tickSize?: string }> {
   const decimalsOf = (raw: string | undefined): number | null => {
     if (!raw) return null;
     const n = parseFloat(raw);
@@ -72,6 +72,7 @@ export async function fetchKucoinSymbolPrecision(
     return {
       pricePrecision: decimalsOf(s.priceIncrement) ?? 8,
       quantityPrecision: decimalsOf(s.baseIncrement) ?? 8,
+      tickSize: typeof s.priceIncrement === "string" ? s.priceIncrement : undefined,
     };
   } catch {
     return { pricePrecision: 8, quantityPrecision: 8 };

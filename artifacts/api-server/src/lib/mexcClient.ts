@@ -52,7 +52,7 @@ export async function fetchMexcOrderBook(
  */
 export async function fetchMexcSymbolPrecision(
   symbol: string
-): Promise<{ pricePrecision: number }> {
+): Promise<{ pricePrecision: number; tickSize?: string }> {
   const decimalsOf = (raw: string | undefined): number | null => {
     if (!raw) return null;
     const n = parseFloat(raw);
@@ -75,7 +75,7 @@ export async function fetchMexcSymbolPrecision(
 
     const priceFilter = (s.filters ?? []).find((f: any) => f?.filterType === "PRICE_FILTER");
     const fromTick = decimalsOf(priceFilter?.tickSize);
-    if (fromTick !== null) return { pricePrecision: fromTick };
+    if (fromTick !== null) return { pricePrecision: fromTick, tickSize: priceFilter.tickSize };
 
     const fallback = s.quotePrecision ?? s.baseAssetPrecision;
     return { pricePrecision: typeof fallback === "number" ? fallback : 8 };

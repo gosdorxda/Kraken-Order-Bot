@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Activity, Settings, Zap, LogOut, ScrollText, Moon, Sun, Type, Wallet } from "lucide-react";
+import { Activity, Settings, Zap, LogOut, ScrollText, BarChart3, Moon, Sun, Type, Wallet } from "lucide-react";
 import { clearToken } from "@/lib/auth";
 import { useTheme, useFont } from "@/lib/preferences";
 import { useGetFillsSummary, getGetFillsSummaryQueryKey } from "@workspace/api-client-react";
@@ -82,6 +82,17 @@ export function Layout({ children }: { children: React.ReactNode }) {
             >
               <Activity className="h-4 w-4" />
               Dashboard
+            </Link>
+            <Link
+              href="/stats"
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                location === "/stats"
+                  ? "bg-primary/10 text-primary"
+                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+              }`}
+            >
+              <BarChart3 className="h-4 w-4" />
+              Statistik
             </Link>
             <Link
               href="/logs"

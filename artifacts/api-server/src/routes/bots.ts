@@ -28,6 +28,7 @@ import {
   GetBotFillsResponse,
   GetAllFillsQueryParams,
   GetAllFillsResponse,
+  GetFillsStatsResponse,
   GetFillsSummaryResponse,
   GetBotOrderBookResponse,
   GetOrderBookQueryParams,
@@ -160,6 +161,113 @@ router.get("/bots/:botId/logs", async (req, res): Promise<void> => {
   const qp = GetBotLogsQueryParams.safeParse(req.query);
   const limit = qp.success ? (qp.data.limit ?? 50) : 50;
   res.json(GetBotLogsResponse.parse(bot.getLogs(limit)));
+});
+
+router.get("/fills/stats", (req, res): void => {
+  // Statistik fill dari history yang dipersist (state.json), di agregasi per
+  // hari / exchange / pair. `days` membatasi deret harian (default 30); total &
+  // rincian exchange/pair tetap mencakup SEMUA fill yang tersimpan.
+  const daysRaw = parseInt(String(req.query["days"] ?? "30"), 10);
+  const rangeDays = Number.isFinite(daysRaw) && daysRaw > 0 ? Math.min(daysRaw, 365) : 30;
+
+  interface Acc { totalUsd: number; totalFills: number; totalVolume: number }
+  const acc = () => ({ totalUsd: 0, totalFills: 0, totalVolume: 0 });
+  const add = (a: Acc, usd: number, vol: number) => {
+    a.totalUsd += usd;
+    a.totalVolume += vol;
+    a.totalFills += 1;
+  };
+
+  const daily = new Map<string, Acc>();
+  const byExchange = new Map<string, Acc>();
+  const byPair = new Map<string, Acc>();
+  const total = acc();
+
+  const cutoff = new Date();
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - (rangeDays - 1));
+
+  // YYYY-MM-DD lokal server — konsisten untuk sumbu harian.
+  const fmtDay = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+  const dayKey = (iso: string) => {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    return fmtDay(d);
+  };
+
+  for (const instance of botManager.list()) {
+    const bot = botManager.get(instance.id);
+    if (!bot) continue;
+    const exchange = bot.getConfig().exchange ?? "kraken";
+    const pair = bot.getConfig().pair.toUpperCase();
+
+    for (const f of bot.getFills(1000)) {
+      const usd = (parseFloat(f.price) || 0) * (parseFloat(f.volume) || 0);
+      const vol = parseFloat(f.volume) || 0;
+      add(total, usd, vol);
+
+      const ex = byExchange.get(exchange) ?? acc();
+      add(ex, usd, vol);
+      byExchange.set(exchange, ex);
+
+      const pr = byPair.get(pair) ?? acc();
+      add(pr, usd, vol);
+      byPair.set(pair, pr);
+
+      const key = dayKey(f.timestamp);
+      if (key && new Date(f.timestamp).getTime() >= cutoff.getTime()) {
+        const d = daily.get(key) ?? acc();
+        add(d, usd, vol);
+        daily.set(key, d);
+      }
+    }
+  }
+
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  const toItems = (m: Map<string, Acc>, label: (k: string) => string) =>
+    Array.from(m.entries())
+      .map(([key, v]) => ({
+        key,
+        label: label(key),
+        totalUsd: r2(v.totalUsd),
+        totalFills: v.totalFills,
+        totalVolume: r2(v.totalVolume),
+      }))
+      .sort((a, b) => b.totalUsd - a.totalUsd);
+
+  // Deret harian: isi hari kosong dengan 0 supaya sumbu waktu kontinu.
+  const dailySeries: Array<{ key: string; label: string; totalUsd: number; totalFills: number; totalVolume: number }> = [];
+  const cursor = new Date(cutoff);
+  for (let i = 0; i < rangeDays; i++) {
+    // fmtDay(cursor) langsung — jangan lewat toISOString() (UTC) agar tanggal
+    // tidak bergeser di zona waktu non-UTC.
+    const key = fmtDay(cursor);
+    const v = daily.get(key);
+    dailySeries.push({
+      key,
+      label: key.slice(5), // MM-DD
+      totalUsd: r2(v?.totalUsd ?? 0),
+      totalFills: v?.totalFills ?? 0,
+      totalVolume: r2(v?.totalVolume ?? 0),
+    });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  res.json(
+    GetFillsStatsResponse.parse({
+      rangeDays,
+      totalUsd: r2(total.totalUsd),
+      totalFills: total.totalFills,
+      daily: dailySeries,
+      byExchange: toItems(byExchange, (k) => k.toUpperCase()),
+      byPair: toItems(byPair, (k) => k),
+    })
+  );
 });
 
 router.get("/fills/summary", (_req, res): void => {
@@ -300,8 +408,9 @@ router.get("/orderbook", async (req, res): Promise<void> => {
 });
 
 /**
- * GET /api/symbol-precision?exchange=xt|mexc|aster&pair=BTCUSDT
- * Returns exchange-driven price/quantity decimals so the UI can auto-fill tickSize.
+ * GET /api/symbol-precision?exchange=xt|mexc|aster|gate|kucoin&pair=BTCUSDT
+ * Returns exchange-driven price/quantity decimals (and the raw tickSize string
+ * when the exchange exposes one) so the UI can auto-fill tickSize.
  * Kraken is not supported (no equivalent public endpoint) -> 404.
  */
 router.get("/symbol-precision", async (req, res): Promise<void> => {
@@ -312,12 +421,12 @@ router.get("/symbol-precision", async (req, res): Promise<void> => {
     return;
   }
   try {
-    let result: { pricePrecision: number; quantityPrecision: number };
+    let result: { pricePrecision: number; quantityPrecision: number; tickSize?: string };
     if (exchange === "xt") {
       result = await fetchXtSymbolPrecision(pair);
     } else if (exchange === "mexc") {
       const r = await fetchMexcSymbolPrecision(pair);
-      result = { pricePrecision: r.pricePrecision, quantityPrecision: 8 };
+      result = { pricePrecision: r.pricePrecision, quantityPrecision: 8, tickSize: r.tickSize };
     } else if (exchange === "aster") {
       result = await fetchAsterSymbolPrecision(pair);
     } else if (exchange === "gate") {

@@ -46,7 +46,7 @@ export async function fetchGateOrderBook(
  */
 export async function fetchGateSymbolPrecision(
   symbol: string
-): Promise<{ pricePrecision: number; quantityPrecision: number }> {
+): Promise<{ pricePrecision: number; quantityPrecision: number; tickSize?: string }> {
   try {
     const resp = await fetch(
       `${BASE_URL}/spot/currency_pairs/${encodeURIComponent(symbol)}`,
@@ -57,6 +57,8 @@ export async function fetchGateSymbolPrecision(
     return {
       pricePrecision: typeof json?.precision === "number" ? json.precision : 8,
       quantityPrecision: typeof json?.amount_precision === "number" ? json.amount_precision : 8,
+      // Gate menyediakan tick_size eksplisit (mis. "0.001") — jangan dihitung dari precision.
+      tickSize: typeof json?.tick_size === "string" && parseFloat(json.tick_size) > 0 ? json.tick_size : undefined,
     };
   } catch {
     return { pricePrecision: 8, quantityPrecision: 8 };

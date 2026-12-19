@@ -200,6 +200,26 @@ export interface OrderBook {
   timestamp: string;
 }
 
+export interface FillsStatsItem {
+  /** Stable identifier (date, exchange id, or pair) */
+  key: string;
+  /** Human-friendly display label */
+  label: string;
+  totalUsd: number;
+  totalFills: number;
+  /** Sum of base-asset volume */
+  totalVolume: number;
+}
+
+export interface FillsStats {
+  rangeDays: number;
+  totalUsd: number;
+  totalFills: number;
+  daily: FillsStatsItem[];
+  byExchange: FillsStatsItem[];
+  byPair: FillsStatsItem[];
+}
+
 export type FillsSummaryPerExchangeItem = {
   exchange: string;
   totalUsd: number;
@@ -308,6 +328,13 @@ limit?: number;
 
 export type GetAllLogsParams = {
 limit?: number;
+};
+
+export type GetFillsStatsParams = {
+/**
+ * How many recent days to include in the daily series
+ */
+days?: number;
 };
 
 export type GetAllFillsParams = {

@@ -66,7 +66,7 @@ export async function fetchAsterOrderBook(
  */
 export async function fetchAsterSymbolPrecision(
   symbol: string
-): Promise<{ pricePrecision: number; quantityPrecision: number }> {
+): Promise<{ pricePrecision: number; quantityPrecision: number; tickSize?: string }> {
   const decimalsOf = (raw: string | undefined): number | null => {
     if (!raw) return null;
     const n = parseFloat(raw);
@@ -102,6 +102,7 @@ export async function fetchAsterSymbolPrecision(
         priceFromTick ?? (typeof s?.pricePrecision === "number" ? s.pricePrecision : 8),
       quantityPrecision:
         qtyFromStep ?? (typeof s?.quantityPrecision === "number" ? s.quantityPrecision : 8),
+      tickSize: priceFromTick !== null ? priceFilter?.tickSize : undefined,
     };
   } catch {
     return { pricePrecision: 8, quantityPrecision: 8 };

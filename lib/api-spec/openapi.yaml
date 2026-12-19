@@ -331,6 +331,32 @@ paths:
                 items:
                   $ref: "#/components/schemas/LogEntry"
 
+  /fills/stats:
+    get:
+      operationId: getFillsStats
+      tags: [bots]
+      summary: Aggregated fill statistics by day, exchange and pair (from persisted fill history)
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 30
+          description: How many recent days to include in the daily series
+      responses:
+        "200":
+          description: Aggregated fill stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FillsStats"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /fills/summary:
     get:
       operationId: getFillsSummary
@@ -1121,6 +1147,47 @@ components:
           type: string
         volume:
           type: string
+
+    FillsStatsItem:
+      type: object
+      required: [key, label, totalUsd, totalFills, totalVolume]
+      properties:
+        key:
+          type: string
+          description: Stable identifier (date, exchange id, or pair)
+        label:
+          type: string
+          description: Human-friendly display label
+        totalUsd:
+          type: number
+        totalFills:
+          type: integer
+        totalVolume:
+          type: number
+          description: Sum of base-asset volume
+
+    FillsStats:
+      type: object
+      required: [rangeDays, totalUsd, totalFills, daily, byExchange, byPair]
+      properties:
+        rangeDays:
+          type: integer
+        totalUsd:
+          type: number
+        totalFills:
+          type: integer
+        daily:
+          type: array
+          items:
+            $ref: "#/components/schemas/FillsStatsItem"
+        byExchange:
+          type: array
+          items:
+            $ref: "#/components/schemas/FillsStatsItem"
+        byPair:
+          type: array
+          items:
+            $ref: "#/components/schemas/FillsStatsItem"
 
     FillsSummary:
       type: object

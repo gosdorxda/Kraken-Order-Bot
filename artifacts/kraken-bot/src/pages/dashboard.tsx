@@ -300,8 +300,13 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
 
   // Auto-fill tickSize dari aturan presisi exchange (XT / MEXC / Aster)
   const [fillingTick, setFillingTick] = useState(false);
-  const supportsPrecision = watchExchange === "xt" || watchExchange === "mexc" || watchExchange === "aster" || watchExchange === "gate" || watchExchange === "kucoin";
+  // Tombol Auto tersedia untuk semua exchange — sumbernya order book live
+  // (selisih 2 bid teratas), yang dimiliki semua exchange termasuk Kraken.
+  const supportsAutoTick = watchPair.trim().length > 0;
 
+  // Tick size dari ORDER BOOK LIVE: 1 satuan desimal terakhir harga (10^-dp),
+  // dp diambil dari string top bid. Berlaku untuk semua exchange (termasuk
+  // Kraken) karena semua punya order book.
   const autoFillTickSize = async () => {
     const pair = watchPair.trim();
     if (!pair) {
@@ -311,19 +316,25 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
     setFillingTick(true);
     try {
       const qs = new URLSearchParams({ exchange: watchExchange, pair });
-      const res = await fetch(`${import.meta.env.BASE_URL}api/symbol-precision?${qs.toString()}`, {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/orderbook?${qs.toString()}`, {
         headers: { Authorization: `Bearer ${getToken() ?? ""}` },
       });
-      const data = await res.json() as { pricePrecision?: number; quantityPrecision?: number; error?: string };
-      if (!res.ok || typeof data.pricePrecision !== "number") {
-        throw new Error(data.error ?? "Gagal mengambil presisi dari exchange");
+      const data = await res.json() as { bids?: Array<{ price: string }>; asks?: Array<{ price: string }>; error?: string };
+      if (!res.ok || !Array.isArray(data.bids) || data.bids.length === 0) {
+        throw new Error(data.error ?? "Order book tidak tersedia untuk pair ini");
       }
-      // pricePrecision = jumlah desimal harga -> tick size = 10^-dp
-      const tick = (10 ** -data.pricePrecision).toFixed(data.pricePrecision);
+
+      // Tick size = 1 satuan desimal terakhir harga di order book (10^-dp), dengan
+      // dp diambil dari STRING top bid — bukan dari `precision` exchange (yang bisa
+      // berbeda) dan bukan dari jarak 2 bid teratas (yang bisa kelipatan tick).
+      // Contoh: "46970.4" -> 0.1 ; "0.000004124" -> 0.000000001
+      const dp = (data.bids[0]!.price.split(".")[1] ?? "").length;
+      const tick = (10 ** -dp).toFixed(dp);
+
       form.setValue("tickSize", tick, { shouldValidate: true, shouldDirty: true });
       toast({
-        title: "Tick size terisi otomatis",
-        description: `${pair}: ${tick} (${data.pricePrecision} desimal)`,
+        title: "Tick size terisi",
+        description: `${pair}: ${tick} (presisi harga di order book)`,
       });
     } catch (err) {
       toast({
@@ -467,19 +478,19 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                     <FormControl>
                       <Input
                         placeholder="0.1"
-                        className={`font-mono ${supportsPrecision ? "rounded-r-none" : ""}`}
+                        className={`font-mono ${supportsAutoTick ? "rounded-r-none" : ""}`}
                         {...field}
                       />
                     </FormControl>
-                    {supportsPrecision && (
+                    {supportsAutoTick && (
                       <Button
                         type="button"
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
-                        className="rounded-l-none border-l-0 px-3 gap-1 shrink-0"
+                        className="rounded-l-none px-3 gap-1 shrink-0 text-muted-foreground hover:text-foreground"
                         onClick={autoFillTickSize}
                         disabled={fillingTick || isPending}
-                        title="Ambil tick size dari exchange"
+                        title="Ambil presisi harga dari order book live"
                       >
                         {fillingTick ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
                         Auto
@@ -487,7 +498,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                     )}
                   </div>
                   <FormDescription className="text-[11px]">
-                    {supportsPrecision ? "Kenaikan per outbid · Auto ambil dari exchange" : "Kenaikan per outbid"}
+                    Kenaikan per outbid · Auto = presisi harga dari order book
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -1378,6 +1389,9 @@ export default function Dashboard() {
   const runningCount = bots?.filter((b) => b.status.running).length ?? 0;
   const pausedCount = bots?.filter(isPausedAtMax).length ?? 0;
   const cbCount = bots?.filter((b) => b.status.circuitBreakerTripped).length ?? 0;
+  const atTopCount = bots?.filter((b) => b.status.running && b.status.topBidOwner === "bot").length ?? 0;
+  const holdMaxCount = bots?.filter((b) => b.status.running && isHoldingAtMax(b)).length ?? 0;
+  const stoppedCount = (bots?.length ?? 0) - runningCount;
 
   // Total modal = saldo USD di semua exchange (ZUSD Kraken + USDT di exchange lain)
   const sumUsd = (list: Array<{ currency: string; available: string; frozen: string }> | undefined) =>
@@ -1470,24 +1484,6 @@ export default function Dashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground text-sm mt-0.5">
-            {bots?.length
-              ? [
-                  `${bots.length} bot`,
-                  `${runningCount} running`,
-                  pausedCount > 0 && `${pausedCount} ⏸ paused`,
-                  cbCount > 0 && `${cbCount} 🔌 tripped`,
-                ].filter(Boolean).join(" · ")
-              : "Belum ada bot"}
-          </p>
-          {hasCapital && (
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Total modal:{" "}
-              <span className="font-mono font-semibold text-foreground tabular-nums">
-                ${totalCapital.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-            </p>
-          )}
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <Button
@@ -1504,6 +1500,57 @@ export default function Dashboard() {
           </Button>
         </div>
       </div>
+
+      {/* Baris status: angka bot per keadaan, kiri ke kanan */}
+      {(bots?.length ?? 0) > 0 && (
+        <div className="flex items-center gap-x-5 gap-y-2 flex-wrap rounded-lg border border-border bg-card/60 px-4 py-2.5 text-sm">
+          <span className="flex items-baseline gap-1.5">
+            <span className="font-mono font-bold tabular-nums">{bots!.length}</span>
+            <span className="text-muted-foreground text-xs">Total bot</span>
+          </span>
+          <span className="w-px h-4 bg-border/70 hidden sm:block" />
+          <span className="flex items-baseline gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 self-center" />
+            <span className="font-mono font-bold tabular-nums text-emerald-400">{runningCount}</span>
+            <span className="text-muted-foreground text-xs">Running</span>
+          </span>
+          <span className="flex items-baseline gap-1.5">
+            <span className="font-mono font-bold tabular-nums text-emerald-300">{atTopCount}</span>
+            <span className="text-muted-foreground text-xs">At Top</span>
+          </span>
+          <span className="flex items-baseline gap-1.5">
+            <span className="font-mono font-bold tabular-nums text-sky-400">{holdMaxCount}</span>
+            <span className="text-muted-foreground text-xs">Hold max</span>
+          </span>
+          {pausedCount > 0 && (
+            <span className="flex items-baseline gap-1.5">
+              <span className="font-mono font-bold tabular-nums text-amber-400">{pausedCount}</span>
+              <span className="text-muted-foreground text-xs">Paused</span>
+            </span>
+          )}
+          {cbCount > 0 && (
+            <span className="flex items-baseline gap-1.5">
+              <span className="font-mono font-bold tabular-nums text-red-400">{cbCount}</span>
+              <span className="text-muted-foreground text-xs">Circuit breaker</span>
+            </span>
+          )}
+          <span className="flex items-baseline gap-1.5">
+            <span className="font-mono font-bold tabular-nums text-muted-foreground">{stoppedCount}</span>
+            <span className="text-muted-foreground text-xs">Stopped</span>
+          </span>
+          {hasCapital && (
+            <>
+              <span className="w-px h-4 bg-border/70 hidden sm:block" />
+              <span className="flex items-baseline gap-1.5 sm:ml-auto">
+                <span className="text-muted-foreground text-xs">Total modal</span>
+                <span className="font-mono font-bold tabular-nums">
+                  ${totalCapital.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </span>
+              </span>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Toolbar: search + status (dengan jumlah) + pilihan exchange */}
       {(bots?.length ?? 0) > 0 && (

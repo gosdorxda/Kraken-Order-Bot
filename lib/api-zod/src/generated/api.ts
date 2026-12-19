@@ -373,6 +373,43 @@ export const GetAllLogsResponse = zod.array(GetAllLogsResponseItem)
 
 
 /**
+ * @summary Aggregated fill statistics by day, exchange and pair (from persisted fill history)
+ */
+export const getFillsStatsQueryDaysDefault = 30;
+
+export const GetFillsStatsQueryParams = zod.object({
+  "days": zod.coerce.number().default(getFillsStatsQueryDaysDefault).describe('How many recent days to include in the daily series')
+})
+
+export const GetFillsStatsResponse = zod.object({
+  "rangeDays": zod.number(),
+  "totalUsd": zod.number(),
+  "totalFills": zod.number(),
+  "daily": zod.array(zod.object({
+  "key": zod.string().describe('Stable identifier (date, exchange id, or pair)'),
+  "label": zod.string().describe('Human-friendly display label'),
+  "totalUsd": zod.number(),
+  "totalFills": zod.number(),
+  "totalVolume": zod.number().describe('Sum of base-asset volume')
+})),
+  "byExchange": zod.array(zod.object({
+  "key": zod.string().describe('Stable identifier (date, exchange id, or pair)'),
+  "label": zod.string().describe('Human-friendly display label'),
+  "totalUsd": zod.number(),
+  "totalFills": zod.number(),
+  "totalVolume": zod.number().describe('Sum of base-asset volume')
+})),
+  "byPair": zod.array(zod.object({
+  "key": zod.string().describe('Stable identifier (date, exchange id, or pair)'),
+  "label": zod.string().describe('Human-friendly display label'),
+  "totalUsd": zod.number(),
+  "totalFills": zod.number(),
+  "totalVolume": zod.number().describe('Sum of base-asset volume')
+}))
+})
+
+
+/**
  * @summary Lifetime fill totals across all bots (from persisted fill history)
  */
 export const GetFillsSummaryResponse = zod.object({
