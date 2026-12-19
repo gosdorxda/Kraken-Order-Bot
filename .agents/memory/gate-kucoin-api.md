@@ -22,6 +22,11 @@ description: Signing schemes, pair formats, and endpoint quirks for Gate.io Spot
   balance `GET /spot/accounts` → `[{currency, available, locked}]`.
 - Tickers `GET /spot/tickers` include `highest_bid` / `lowest_ask` (2000+ pairs).
 - Min order value ≈ **$3** (`min_quote_amount`). Errors: `{label, message}`.
+- **Order model (per SDK resmi):** `status` = `open|closed|cancelled`; `finish_as` = `open|filled|cancelled|stp|ioc|poc|...`;
+  jumlah terisi = **`filled_amount`** (base), sisa = **`left`** — BUKAN `left_amount`.
+  Bug pernah terjadi: membaca `left_amount` (tidak ada) → `amount - 0` → order yang
+  dibatalkan (step-down) dianggap full fill → fill palsu + notif Telegram.
+  Aturan sekarang: `reason: "filled"` HANYA jika `finish_as === "filled"`.
 
 ## KuCoin (Spot REST v1)
 

@@ -152,8 +152,13 @@ export class GateClient {
   }
 
   /**
-   * Get order status. Gate `status`: open | closed | cancelled.
-   * Partial fill info comes from `left_amount` (remaining) vs `amount` (total).
+   * Get order status. Gate model (per SDK resmi):
+   *   status:    open | closed | cancelled
+   *   finish_as: open | filled | cancelled | liquidate_cancelled | stp | ioc | poc | ...
+   *   filled_amount: jumlah BASE yang benar-benar terisi (bukan dihitung dari left)
+   *   left: sisa amount — PERHATIAN: namanya `left`, bukan `left_amount`.
+   * Bug sebelumnya: membaca `left_amount` (tidak ada) → sisa dianggap 0 →
+   * order yang dibatalkan dianggap FULL FILL (fill palsu + notif Telegram).
    */
   async getOrder(orderId: string, symbol: string): Promise<{
     isOpen: boolean;
@@ -164,22 +169,28 @@ export class GateClient {
       const data = await this.request<{
         status?: string;
         amount?: string;
-        left_amount?: string;
+        left?: string;
+        filled_amount?: string;
         finish_as?: string;
       }>("GET", `/spot/orders/${encodeURIComponent(orderId)}`, { currency_pair: symbol });
+
       const state = (data?.status ?? "").toLowerCase();
-      const total = parseFloat(data?.amount ?? "0");
-      const left = parseFloat(data?.left_amount ?? "0");
-      const executed = total - left;
-      const executedQty = executed > 0 ? String(executed) : undefined;
       const finishAs = (data?.finish_as ?? "").toLowerCase();
 
+      // Jumlah terisi: pakai filled_amount (eksplisit dari exchange).
+      // Jangan dihitung dari `amount - left` karena left bisa saja 0 untuk order baru.
+      const rawFilled = data?.filled_amount;
+      const executedQty =
+        rawFilled != null && parseFloat(rawFilled) > 0 ? rawFilled : undefined;
+
       if (state === "open") return { isOpen: true, executedQty };
-      if (finishAs === "cancelled" || finishAs === "canceled") {
-        return { isOpen: false, reason: "canceled", executedQty };
+
+      // Hanya dianggap filled kalau Gate bilang finish_as = filled.
+      // status closed/cancelled tanpa finish_as filled = dibatalkan.
+      if (finishAs === "filled") {
+        return { isOpen: false, reason: "filled", executedQty };
       }
-      if (state === "closed") return { isOpen: false, reason: "filled", executedQty };
-      if (state === "cancelled" || state === "canceled") {
+      if (state === "cancelled" || state === "canceled" || finishAs === "cancelled" || finishAs === "canceled") {
         return { isOpen: false, reason: "canceled", executedQty };
       }
       return { isOpen: false, reason: "unknown", executedQty };

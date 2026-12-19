@@ -56,7 +56,7 @@ import {
   Loader2, TrendingUp, ArrowUpDown, AlertTriangle, ChevronDown, ChevronUp,
   ShieldAlert, OctagonX, Search, X, Wand2,
 } from "lucide-react";
-import { useEnabledExchanges } from "@/lib/preferences";
+import { useEnabledExchanges, type ExchangeId } from "@/lib/preferences";
 import { touchBot, getTouchOrder } from "@/lib/botOrder";
 import {
   AlertDialog,
@@ -649,7 +649,7 @@ function BotSpentTotal({ botId }: { botId: string }) {
 
 const MARKET_QUERY_OPTS = { staleTime: 300_000, refetchOnWindowFocus: false } as const;
 
-function VolumeDisplay({ data, pair }: { data: MarketTicker[] | undefined; pair: string }) {
+function VolumeDisplay({ data, pair, compact }: { data: MarketTicker[] | undefined; pair: string; compact?: boolean }) {
   if (!data) return null;
   const norm = pair.toUpperCase().replace(/[_\-]/g, "");
   const ticker = data.find((t) => t.pair === norm || t.pair === pair.toUpperCase());
@@ -660,6 +660,9 @@ function VolumeDisplay({ data, pair }: { data: MarketTicker[] | undefined; pair:
     : vol >= 1_000_000 ? `$${(vol / 1_000_000).toFixed(2)}M`
     : vol >= 1_000 ? `$${(vol / 1_000).toFixed(1)}K`
     : `$${vol.toFixed(2)}`;
+  if (compact) {
+    return <span className="text-sky-400/80">{label}</span>;
+  }
   return (
     <div className="col-span-2 border-t border-border/30 pt-2 mt-0.5">
       <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Vol 24h</p>
@@ -669,44 +672,44 @@ function VolumeDisplay({ data, pair }: { data: MarketTicker[] | undefined; pair:
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function BotVolumeKraken({ pair }: { pair: string }) {
+function BotVolumeKraken({ pair, compact }: { pair: string; compact?: boolean }) {
   const { data } = useGetMarket({ query: { ...MARKET_QUERY_OPTS, queryKey: getGetMarketQueryKey() } as any });
-  return <VolumeDisplay data={data} pair={pair} />;
+  return <VolumeDisplay data={data} pair={pair} compact={compact} />;
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function BotVolumeXt({ pair }: { pair: string }) {
+function BotVolumeXt({ pair, compact }: { pair: string; compact?: boolean }) {
   const { data } = useGetMarketXt({ query: { ...MARKET_QUERY_OPTS, queryKey: getGetMarketXtQueryKey() } as any });
-  return <VolumeDisplay data={data} pair={pair} />;
+  return <VolumeDisplay data={data} pair={pair} compact={compact} />;
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function BotVolumeMexc({ pair }: { pair: string }) {
+function BotVolumeMexc({ pair, compact }: { pair: string; compact?: boolean }) {
   const { data } = useGetMarketMexc({ query: { ...MARKET_QUERY_OPTS, queryKey: getGetMarketMexcQueryKey() } as any });
-  return <VolumeDisplay data={data} pair={pair} />;
+  return <VolumeDisplay data={data} pair={pair} compact={compact} />;
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function BotVolumeAster({ pair }: { pair: string }) {
+function BotVolumeAster({ pair, compact }: { pair: string; compact?: boolean }) {
   const { data } = useGetMarketAster({ query: { ...MARKET_QUERY_OPTS, queryKey: getGetMarketAsterQueryKey() } as any });
-  return <VolumeDisplay data={data} pair={pair} />;
+  return <VolumeDisplay data={data} pair={pair} compact={compact} />;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function BotVolumeGate({ pair }: { pair: string }) {
+function BotVolumeGate({ pair, compact }: { pair: string; compact?: boolean }) {
   const { data } = useGetMarketGate({ query: { ...MARKET_QUERY_OPTS, queryKey: getGetMarketGateQueryKey() } as any });
-  return <VolumeDisplay data={data} pair={pair} />;
+  return <VolumeDisplay data={data} pair={pair} compact={compact} />;
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function BotVolumeKucoin({ pair }: { pair: string }) {
+function BotVolumeKucoin({ pair, compact }: { pair: string; compact?: boolean }) {
   const { data } = useGetMarketKucoin({ query: { ...MARKET_QUERY_OPTS, queryKey: getGetMarketKucoinQueryKey() } as any });
-  return <VolumeDisplay data={data} pair={pair} />;
+  return <VolumeDisplay data={data} pair={pair} compact={compact} />;
 }
 
-function BotVolume({ exchange, pair }: { exchange: string; pair: string }) {
-  if (exchange === "xt")    return <BotVolumeXt pair={pair} />;
-  if (exchange === "mexc")  return <BotVolumeMexc pair={pair} />;
-  if (exchange === "aster") return <BotVolumeAster pair={pair} />;
-  if (exchange === "gate") return <BotVolumeGate pair={pair} />;
-  if (exchange === "kucoin") return <BotVolumeKucoin pair={pair} />;
-  return <BotVolumeKraken pair={pair} />;
+function BotVolume({ exchange, pair, compact }: { exchange: string; pair: string; compact?: boolean }) {
+  if (exchange === "xt")    return <BotVolumeXt pair={pair} compact={compact} />;
+  if (exchange === "mexc")  return <BotVolumeMexc pair={pair} compact={compact} />;
+  if (exchange === "aster") return <BotVolumeAster pair={pair} compact={compact} />;
+  if (exchange === "gate") return <BotVolumeGate pair={pair} compact={compact} />;
+  if (exchange === "kucoin") return <BotVolumeKucoin pair={pair} compact={compact} />;
+  return <BotVolumeKraken pair={pair} compact={compact} />;
 }
 
 // --- Bot card -----------------------------------------------------------------
@@ -894,6 +897,283 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
   );
 }
 
+// --- v2 layout: list -----------------------------------------------------------
+
+type RowPanel = "logs" | "fills" | null;
+
+/**
+ * Logo exchange dari /public/icons/exchanges/<exchange>.png.
+ * Kalau file belum di-upload, fallback ke tag huruf berwarna.
+ */
+function ExchangeIcon({ exchange, size = 20 }: { exchange: string; size?: number }) {
+  const ex = EXCHANGE_TAG[exchange] ?? EXCHANGE_TAG["kraken"];
+  const [failed, setFailed] = useState(false);
+  const src = `${import.meta.env.BASE_URL}icons/exchanges/${exchange}.png`;
+
+  if (failed) {
+    return (
+      <span
+        className="rounded flex items-center justify-center text-[10px] font-bold text-white shrink-0"
+        style={{ background: ex.color, width: size, height: size }}
+      >
+        {ex.tag}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={exchange}
+      width={size}
+      height={size}
+      onError={() => setFailed(true)}
+      className="rounded object-contain shrink-0"
+      style={{ width: size, height: size }}
+    />
+  );
+}
+
+function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) => void }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const startBot = useStartBot();
+  const stopBot = useStopBot();
+  const deleteBot = useDeleteBot();
+  const [panel, setPanel] = useState<RowPanel>(null);
+
+  const { id, config, status } = bot;
+  const isBusy = startBot.isPending || stopBot.isPending || deleteBot.isPending;
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: getListBotsQueryKey() });
+
+  const handleStart = () => startBot.mutate({ botId: id }, {
+    onSuccess: () => { toast({ title: `▶️ ${id} started` }); invalidate(); },
+    onError: (err) => toast({ variant: "destructive", title: "Start failed", description: err instanceof Error ? err.message : "Error" }),
+  });
+  const handleStop = () => stopBot.mutate({ botId: id }, {
+    onSuccess: () => { toast({ title: `⏹️ ${id} stopped` }); invalidate(); },
+    onError: (err) => toast({ variant: "destructive", title: "Stop failed", description: err instanceof Error ? err.message : "Error" }),
+  });
+  const handleDelete = () => {
+    if (!confirm(`Hapus bot ${id}? Order terbuka akan dibatalkan.`)) return;
+    deleteBot.mutate({ botId: id }, {
+      onSuccess: () => { toast({ title: `🗑️ ${id} dihapus` }); invalidate(); },
+      onError: (err) => toast({ variant: "destructive", title: "Delete failed", description: err instanceof Error ? err.message : "Error" }),
+    });
+  };
+
+  const lastActivity = timeAgo(status.lastActionAt);
+  const lockedUsd = (() => {
+    if (!status.running || status.currentOrderPrice == null) return null;
+    const price = parseFloat(status.currentOrderPrice);
+    const size = parseFloat(status.currentOrderVolume ?? config.orderSize);
+    if (isNaN(price) || isNaN(size)) return null;
+    return price * size;
+  })();
+
+  const iconBtn = "h-7 w-7 flex items-center justify-center rounded-md transition-colors";
+
+  return (
+    <div className="border-b border-border/60 last:border-b-0">
+      <div
+        className="grid grid-cols-12 items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-secondary/30 transition-colors"
+        onClick={() => setPanel((p) => (p === null ? "logs" : null))}
+      >
+        {/* Pair + exchange */}
+        <div className="col-span-6 sm:col-span-3 min-w-0">
+          <div className="flex items-center gap-2">
+            <ExchangeIcon exchange={config.exchange ?? "kraken"} size={20} />
+            <span className="font-mono font-bold text-sm truncate">{id}</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground truncate mt-0.5 pl-7">
+            {status.lastAction ?? (lastActivity ? `Aktivitas ${lastActivity}` : "—")}
+          </p>
+        </div>
+
+        {/* Status */}
+        <div className="col-span-6 sm:col-span-2">
+          <StatusDot bot={bot} />
+        </div>
+
+        {/* Order */}
+        <div className="col-span-4 sm:col-span-2 font-mono text-xs">
+          <span className="text-foreground font-semibold">{status.currentOrderPrice ?? "—"}</span>
+          {status.currentOrderPrice && (
+            <span className="text-muted-foreground"> × {status.currentOrderVolume ?? config.orderSize}</span>
+          )}
+          {lockedUsd != null && (
+            <span className="block text-[11px] text-muted-foreground tabular-nums">≈ ${lockedUsd.toFixed(2)}</span>
+          )}
+        </div>
+
+        {/* Top bid / max */}
+        <div className="col-span-4 sm:col-span-2 font-mono text-xs">
+          <span className="text-emerald-400">{status.topBidPrice ?? "—"}</span>
+          <span className="block text-[11px] text-muted-foreground">max {config.maxBidPrice}</span>
+        </div>
+
+        {/* Cycles */}
+        <div className="hidden sm:block col-span-1 font-mono text-xs text-muted-foreground tabular-nums">
+          {status.cycleCount}×
+        </div>
+
+        {/* Vol 24h */}
+        <div className="hidden md:block col-span-1 font-mono text-xs text-muted-foreground tabular-nums">
+          <BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} compact />
+        </div>
+
+        {/* Actions */}
+        <div className="col-span-4 sm:col-span-2 flex items-center justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
+          {status.running ? (
+            <button onClick={handleStop} disabled={isBusy} className={`${iconBtn} text-red-400 hover:bg-red-500/10`} title="Stop bot">
+              {stopBot.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5 fill-current" />}
+            </button>
+          ) : (
+            <button onClick={handleStart} disabled={isBusy} className={`${iconBtn} text-emerald-400 hover:bg-emerald-500/10`} title="Start bot">
+              {startBot.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+            </button>
+          )}
+          <button onClick={() => setPanel((p) => (p === "fills" ? null : "fills"))} className={`${iconBtn} ${panel === "fills" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`} title="Fill history">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+          </button>
+          <button onClick={() => setPanel((p) => (p === "logs" ? null : "logs"))} className={`${iconBtn} ${panel === "logs" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`} title="Activity log">
+            {panel === "logs" ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+          <button onClick={() => onEdit(bot)} disabled={status.running || isBusy} className={`${iconBtn} text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed`} title="Edit config">
+            <Settings2 className="w-3.5 h-3.5" />
+          </button>
+          <button onClick={handleDelete} disabled={isBusy} className={`${iconBtn} text-muted-foreground hover:text-red-400 hover:bg-red-500/10 disabled:opacity-40`} title="Hapus bot">
+            {deleteBot.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Expanded panel */}
+      {panel && (
+        <div className="px-4 pb-3 pt-1 bg-background/40 border-t border-border/40">
+          <div className="pl-8">
+            {panel === "logs" ? <BotLogList botId={id} /> : <BotFillList botId={id} />}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BotList({ bots, onEdit }: { bots: BotInstance[]; onEdit: (bot: BotInstance) => void }) {
+  return (
+    <div className="border border-border rounded-lg bg-card overflow-hidden">
+      {/* Header row */}
+      <div className="hidden sm:grid grid-cols-12 gap-3 px-4 py-2 border-b border-border bg-muted/40 text-[11px] uppercase tracking-wider text-muted-foreground font-medium">
+        <div className="col-span-3">Pair</div>
+        <div className="col-span-2">Status</div>
+        <div className="col-span-2">Order</div>
+        <div className="col-span-2">Top Bid / Max</div>
+        <div className="col-span-1">Cycle</div>
+        <div className="hidden md:block col-span-1">Vol 24h</div>
+        <div className="col-span-2 text-right">Aksi</div>
+      </div>
+      {bots.map((bot) => (
+        <BotRow key={bot.id} bot={bot} onEdit={onEdit} />
+      ))}
+    </div>
+  );
+}
+
+const EXCHANGE_TAG: Record<string, { tag: string; color: string }> = {
+  kraken: { tag: "K",  color: "#a78bfa" },
+  xt:     { tag: "XT", color: "#38bdf8" },
+  mexc:   { tag: "MX", color: "#2dd4bf" },
+  aster:  { tag: "AS", color: "#fb923c" },
+  gate:   { tag: "GT", color: "#60a5fa" },
+  kucoin: { tag: "KC", color: "#4ade80" },
+};
+
+function StatusDot({ bot }: { bot: BotInstance }) {
+  const { status } = bot;
+  const cb = status.circuitBreakerTripped;
+  const paused = isPausedAtMax(bot);
+  const holding = isHoldingAtMax(bot);
+
+  let label = "Stopped";
+  let dot = "bg-zinc-500";
+  let text = "text-muted-foreground";
+  let pulse = false;
+
+  if (cb) {
+    label = `CB ${status.consecutiveErrors}×`;
+    dot = "bg-red-500";
+    text = "text-red-400";
+  } else if (status.running && paused) {
+    label = "Paused";
+    dot = "bg-amber-500";
+    text = "text-amber-400";
+    pulse = true;
+  } else if (status.running && holding) {
+    label = "Hold max";
+    dot = "bg-sky-500";
+    text = "text-sky-400";
+    pulse = true;
+  } else if (status.running && status.topBidOwner === "bot") {
+    label = "At top";
+    dot = "bg-emerald-500";
+    text = "text-emerald-400";
+    pulse = true;
+  } else if (status.running) {
+    label = "Outbid";
+    dot = "bg-amber-500";
+    text = "text-amber-400";
+    pulse = true;
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot} ${pulse ? "animate-pulse" : ""}`} />
+      <span className={`text-xs font-medium ${text}`}>{label}</span>
+    </span>
+  );
+}
+
+interface BalanceItem {
+  key: string;
+  label: string;
+  color: string;
+  total: number | null;
+  available: number | null;
+  frozen: number | null;
+}
+
+/** Baris saldo ringkas: satu chip per exchange (pengganti kartu saldo besar di v1). */
+function BalanceStrip({ items }: { items: BalanceItem[] }) {
+  const visible = items.filter((i) => i.total != null && i.total > 0);
+  if (visible.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {visible.map((i) => (
+        <div
+          key={i.key}
+          className="flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-card text-xs"
+          title={
+            i.available != null
+              ? `Tersedia: $${i.available.toFixed(2)}${i.frozen ? ` · Tertahan: $${i.frozen.toFixed(2)}` : ""}`
+              : undefined
+          }
+        >
+          <span className="font-bold tracking-wide" style={{ color: i.color }}>{i.label}</span>
+          <span className="font-mono font-semibold tabular-nums">
+            ${(i.total ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </span>
+          {i.frozen != null && i.frozen > 0 && (
+            <span className="font-mono tabular-nums text-amber-500/90">
+              · {i.frozen.toFixed(2)} ditahan
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // --- Main dashboard -----------------------------------------------------------
 
 export default function Dashboard() {
@@ -994,6 +1274,61 @@ export default function Dashboard() {
   });
 
   const hasFilter = search.trim() !== "" || statusFilter !== "all" || exchangeFilter !== "all";
+
+  // Layout switch: VITE_DASHBOARD_LAYOUT=v2 → list, default (v1) → kartu.
+  const useListLayout = import.meta.env.VITE_DASHBOARD_LAYOUT === "v2";
+
+  // Urutan tampil sama untuk kedua layout: bot yang baru disentuh > running > lainnya.
+  const sortedBots = (() => {
+    const touchOrder = getTouchOrder();
+    const statusScore = (bot: BotInstance) => {
+      if (bot.status.circuitBreakerTripped) return 2;
+      if (bot.status.running) return 0;
+      return 1;
+    };
+    return visibleBots
+      .map((bot, index) => ({ bot, index }))
+      .sort((a, b) => {
+        const ta = touchOrder[a.bot.id] ?? 0;
+        const tb = touchOrder[b.bot.id] ?? 0;
+        if (ta !== tb) return tb - ta;
+        const sa = statusScore(a.bot);
+        const sb = statusScore(b.bot);
+        if (sa !== sb) return sa - sb;
+        return b.index - a.index;
+      })
+      .map(({ bot }) => bot);
+  })();
+
+  // Data untuk BalanceStrip (v2): saldo USD per exchange.
+  const balanceItems: BalanceItem[] = [
+    {
+      key: "kraken", label: "Kraken", color: EXCHANGE_TAG["kraken"].color,
+      total: krakenUsdTotal || null,
+      available: krakenBalances?.find((a) => a.asset === "ZUSD")?.free != null ? parseFloat(krakenBalances.find((a) => a.asset === "ZUSD")!.free!) : null,
+      frozen: krakenBalances?.find((a) => a.asset === "ZUSD")?.used != null ? parseFloat(krakenBalances.find((a) => a.asset === "ZUSD")!.used!) : null,
+    },
+    { key: "xt", label: "XT", color: EXCHANGE_TAG["xt"].color,
+      total: sumUsd(xtBalances) || null,
+      available: xtBalances?.find((a) => a.currency.toUpperCase() === "USDT") ? parseFloat(xtBalances.find((a) => a.currency.toUpperCase() === "USDT")!.available) : null,
+      frozen: xtBalances?.find((a) => a.currency.toUpperCase() === "USDT") ? parseFloat(xtBalances.find((a) => a.currency.toUpperCase() === "USDT")!.frozen) : null },
+    { key: "mexc", label: "MEXC", color: EXCHANGE_TAG["mexc"].color,
+      total: sumUsd(mexcBalances) || null,
+      available: mexcBalances?.find((a) => a.currency.toUpperCase() === "USDT") ? parseFloat(mexcBalances.find((a) => a.currency.toUpperCase() === "USDT")!.available) : null,
+      frozen: mexcBalances?.find((a) => a.currency.toUpperCase() === "USDT") ? parseFloat(mexcBalances.find((a) => a.currency.toUpperCase() === "USDT")!.frozen) : null },
+    { key: "aster", label: "Aster", color: EXCHANGE_TAG["aster"].color,
+      total: sumUsd(asterBalances) || null,
+      available: asterBalances?.find((a) => a.currency.toUpperCase() === "USDT") ? parseFloat(asterBalances.find((a) => a.currency.toUpperCase() === "USDT")!.available) : null,
+      frozen: asterBalances?.find((a) => a.currency.toUpperCase() === "USDT") ? parseFloat(asterBalances.find((a) => a.currency.toUpperCase() === "USDT")!.frozen) : null },
+    { key: "gate", label: "Gate", color: EXCHANGE_TAG["gate"].color,
+      total: sumUsd(gateBalances) || null,
+      available: gateBalances?.find((a) => a.currency.toUpperCase() === "USDT") ? parseFloat(gateBalances.find((a) => a.currency.toUpperCase() === "USDT")!.available) : null,
+      frozen: gateBalances?.find((a) => a.currency.toUpperCase() === "USDT") ? parseFloat(gateBalances.find((a) => a.currency.toUpperCase() === "USDT")!.frozen) : null },
+    { key: "kucoin", label: "KuCoin", color: EXCHANGE_TAG["kucoin"].color,
+      total: sumUsd(kucoinBalances) || null,
+      available: kucoinBalances?.find((a) => a.currency.toUpperCase() === "USDT") ? parseFloat(kucoinBalances.find((a) => a.currency.toUpperCase() === "USDT")!.available) : null,
+      frozen: kucoinBalances?.find((a) => a.currency.toUpperCase() === "USDT") ? parseFloat(kucoinBalances.find((a) => a.currency.toUpperCase() === "USDT")!.frozen) : null },
+  ].filter((i) => isEnabled(i.key as ExchangeId));
 
   return (
     <div className="space-y-5">
@@ -1099,8 +1434,9 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Balance cards — Kraken, XT & MEXC collapsible */}
-      {(krakenBalances?.length || xtBalances?.length || mexcBalances?.length || asterBalances?.length || gateBalances?.length || kucoinBalances?.length) ? (
+      {/* Balance — v2: strip ringkas; v1: kartu kolaps per exchange */}
+      {useListLayout && <BalanceStrip items={balanceItems} />}
+      {!useListLayout && (krakenBalances?.length || xtBalances?.length || mexcBalances?.length || asterBalances?.length || gateBalances?.length || kucoinBalances?.length) ? (
         <div className={`grid grid-cols-1 gap-3 ${
           [
             isEnabled("kraken") && krakenBalances && krakenBalances.length > 0,
@@ -1605,31 +1941,11 @@ export default function Dashboard() {
             Reset filter
           </button>
         </div>
+      ) : useListLayout ? (
+        <BotList bots={sortedBots} onEdit={openEdit} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {(() => {
-            const touchOrder = getTouchOrder();
-            const statusScore = (bot: BotInstance) => {
-              if (bot.status.circuitBreakerTripped) return 2;
-              if (bot.status.running) return 0;
-              return 1;
-            };
-            return visibleBots
-              .map((bot, index) => ({ bot, index }))
-              .sort((a, b) => {
-                // 1) Freshly created/edited bots (touched by the user) float to the top.
-                const ta = touchOrder[a.bot.id] ?? 0;
-                const tb = touchOrder[b.bot.id] ?? 0;
-                if (ta !== tb) return tb - ta;
-                // 2) Among untouched bots, running bots rank above stopped/tripped ones.
-                const sa = statusScore(a.bot);
-                const sb = statusScore(b.bot);
-                if (sa !== sb) return sa - sb;
-                // 3) Fall back to most-recently-created first.
-                return b.index - a.index;
-              })
-              .map(({ bot }) => <BotCard key={bot.id} bot={bot} onEdit={openEdit} />);
-          })()}
+          {sortedBots.map((bot) => <BotCard key={bot.id} bot={bot} onEdit={openEdit} />)}
         </div>
       )}
 

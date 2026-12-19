@@ -130,8 +130,15 @@ Output: `artifacts/api-server/dist/index.mjs`
 
 ```bash
 cd /opt/krkn-bot
+
+# Layout v1 (kartu — default):
 BASE_PATH=/ PORT=8080 pnpm --filter @workspace/kraken-bot run build
+
+# Layout v2 (list ringkas):
+VITE_DASHBOARD_LAYOUT=v2 BASE_PATH=/ PORT=8080 pnpm --filter @workspace/kraken-bot run build
 ```
+
+Ganti layout = build ulang frontend saja (tidak perlu restart API).
 
 Output: `artifacts/kraken-bot/dist/public/`
 

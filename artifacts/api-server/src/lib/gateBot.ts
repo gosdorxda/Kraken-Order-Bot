@@ -1,5 +1,5 @@
 import { fetchGateOrderBook, fetchGateSymbolPrecision, GateClient } from "./gateClient.js";
-import { sendTelegramEvent } from "./telegram.js";
+import { sendTelegramEvent, tgStart, tgStop, tgFatal, tgCircuitBreaker, tgFill } from "./telegram.js";
 import type { BotConfig, BotLog, BotStatus, FillRecord } from "./krakenBot.js";
 
 export class GateBot {
@@ -111,7 +111,7 @@ export class GateBot {
     this.currentOrderVolume = null;
 
     this.addLog("info", `Gate Bot started for pair ${this.config.pair}`, { config: this.config });
-    void sendTelegramEvent("startStop", `▶️ <b>[GT:${this.id}]</b> Bot dimulai untuk pair <b>${this.config.pair}</b>`);
+    void sendTelegramEvent("startStop", tgStart("gate", this.config.pair));
 
     const jitter = Math.floor(Math.random() * this.config.checkIntervalMs);
     if (jitter > 0) {
@@ -123,7 +123,7 @@ export class GateBot {
       this.runCycle().catch((err: unknown) => {
         const msg = err instanceof Error ? err.message : String(err);
         this.addLog("error", "Cycle error (fatal)", msg);
-        void sendTelegramEvent("circuitBreaker", `⚠️ <b>[GT:${this.id}]</b> Bot berhenti karena error tak terduga:\n${msg}`);
+        void sendTelegramEvent("circuitBreaker", tgFatal("gate", this.config.pair, msg));
         this.stop();
       });
     }, this.config.checkIntervalMs);
@@ -169,7 +169,7 @@ export class GateBot {
     this.topBidOwner = "none";
     this.topBidPrice = null;
     this.addLog("info", "Gate Bot stopped");
-    void sendTelegramEvent("startStop", `⏹️ <b>[GT:${this.id}]</b> Bot dihentikan untuk pair <b>${this.config.pair}</b>`);
+    void sendTelegramEvent("startStop", tgStop("gate", this.config.pair));
     this.onPersist?.();
   }
 
@@ -375,10 +375,7 @@ export class GateBot {
         this.circuitBreakerTripped = true;
         this.addLog("error", `🔌 Circuit breaker: ${maxErrors} errors in a row. Bot stopped.`);
         this.setLastAction(`Circuit breaker tripped after ${maxErrors} errors`);
-        void sendTelegramEvent(
-          "circuitBreaker",
-          `🚨 <b>[GT:${this.id}]</b> Circuit breaker aktif — ${maxErrors} error berturut-turut. Bot berhenti.\n\nError terakhir: ${msg}`
-        );
+        void sendTelegramEvent("circuitBreaker", tgCircuitBreaker("gate", this.config.pair, maxErrors, msg));
         this.stop();
       }
     } finally {
@@ -447,13 +444,18 @@ export class GateBot {
     if (this.fills.length > 500) this.fills = this.fills.slice(0, 500);
     this.onPersist?.();
 
-    const nilai      = (parseFloat(price) * parseFloat(volume)).toFixed(2);
-    const icon       = partial ? "🔶" : "✅";
-    const label      = partial ? "Partial fill" : "Order terisi";
-    const volDisplay = partial ? `${volume}/${this.config.orderSize}` : volume;
     void sendTelegramEvent(
       "fill",
-      `${icon} <b>[GT:${this.id}]</b> ${label} — ${volDisplay} ${this.config.pair.toUpperCase()} @ $${parseFloat(price).toLocaleString("en-US", { minimumFractionDigits: 2 })} (~$${nilai})`
+      tgFill({
+        exchange: "gate",
+        pair: this.config.pair,
+        price,
+        volume,
+        orderSize: this.config.orderSize,
+        partial,
+        priceDecimals: this.effectivePriceDecimals(),
+        orderId,
+      })
     );
   }
 
