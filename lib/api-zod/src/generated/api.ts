@@ -49,7 +49,11 @@ export const GetServerInfoResponse = zod.object({
   "mexcConnected": zod.boolean(),
   "mexcError": zod.string().nullable(),
   "asterConnected": zod.boolean(),
-  "asterError": zod.string().nullable()
+  "asterError": zod.string().nullable(),
+  "gateConnected": zod.boolean(),
+  "gateError": zod.string().nullable(),
+  "kucoinConnected": zod.boolean(),
+  "kucoinError": zod.string().nullable()
 })
 
 
@@ -90,7 +94,7 @@ export const ListBotsResponseItem = zod.object({
   "oneShotMode": zod.boolean().default(listBotsResponseConfigOneShotModeDefault),
   "holdAtMax": zod.boolean().default(listBotsResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(listBotsResponseConfigMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster']).default(listBotsResponseConfigExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(listBotsResponseConfigExchangeDefault)
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -127,7 +131,7 @@ export const CreateBotBody = zod.object({
   "oneShotMode": zod.boolean().default(createBotBodyOneShotModeDefault),
   "holdAtMax": zod.boolean().default(createBotBodyHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(createBotBodyMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster']).default(createBotBodyExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(createBotBodyExchangeDefault)
 })
 
 
@@ -155,7 +159,7 @@ export const GetBotResponse = zod.object({
   "oneShotMode": zod.boolean().default(getBotResponseConfigOneShotModeDefault),
   "holdAtMax": zod.boolean().default(getBotResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(getBotResponseConfigMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster']).default(getBotResponseConfigExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(getBotResponseConfigExchangeDefault)
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -205,7 +209,7 @@ export const StartBotResponse = zod.object({
   "oneShotMode": zod.boolean().default(startBotResponseConfigOneShotModeDefault),
   "holdAtMax": zod.boolean().default(startBotResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(startBotResponseConfigMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster']).default(startBotResponseConfigExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(startBotResponseConfigExchangeDefault)
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -247,7 +251,7 @@ export const StopBotResponse = zod.object({
   "oneShotMode": zod.boolean().default(stopBotResponseConfigOneShotModeDefault),
   "holdAtMax": zod.boolean().default(stopBotResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(stopBotResponseConfigMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster']).default(stopBotResponseConfigExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(stopBotResponseConfigExchangeDefault)
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -287,7 +291,7 @@ export const UpdateBotConfigBody = zod.object({
   "oneShotMode": zod.boolean().default(updateBotConfigBodyOneShotModeDefault),
   "holdAtMax": zod.boolean().default(updateBotConfigBodyHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(updateBotConfigBodyMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster']).default(updateBotConfigBodyExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(updateBotConfigBodyExchangeDefault)
 })
 
 export const updateBotConfigResponseConfigCheckIntervalMsDefault = 3000;
@@ -307,7 +311,7 @@ export const UpdateBotConfigResponse = zod.object({
   "oneShotMode": zod.boolean().default(updateBotConfigResponseConfigOneShotModeDefault),
   "holdAtMax": zod.boolean().default(updateBotConfigResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(updateBotConfigResponseConfigMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster']).default(updateBotConfigResponseConfigExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(updateBotConfigResponseConfigExchangeDefault)
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -442,7 +446,7 @@ export const getOrderBookQueryExchangeDefault = `kraken`;
 
 export const GetOrderBookQueryParams = zod.object({
   "pair": zod.coerce.string(),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster']).default(getOrderBookQueryExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(getOrderBookQueryExchangeDefault)
 })
 
 export const GetOrderBookResponse = zod.object({
@@ -580,6 +584,46 @@ export const GetMarketAsterResponse = zod.array(GetMarketAsterResponseItem)
 
 
 /**
+ * @summary Get all USDT spot pairs from Gate.io with ticker data
+ */
+export const GetMarketGateResponseItem = zod.object({
+  "pair": zod.string(),
+  "displayName": zod.string(),
+  "bid": zod.string(),
+  "ask": zod.string(),
+  "last": zod.string(),
+  "open24h": zod.string(),
+  "change24h": zod.number(),
+  "spread": zod.string(),
+  "spreadPct": zod.number(),
+  "volume24h": zod.string(),
+  "high24h": zod.string(),
+  "low24h": zod.string()
+})
+export const GetMarketGateResponse = zod.array(GetMarketGateResponseItem)
+
+
+/**
+ * @summary Get all USDT spot pairs from KuCoin with ticker data
+ */
+export const GetMarketKucoinResponseItem = zod.object({
+  "pair": zod.string(),
+  "displayName": zod.string(),
+  "bid": zod.string(),
+  "ask": zod.string(),
+  "last": zod.string(),
+  "open24h": zod.string(),
+  "change24h": zod.number(),
+  "spread": zod.string(),
+  "spreadPct": zod.number(),
+  "volume24h": zod.string(),
+  "high24h": zod.string(),
+  "low24h": zod.string()
+})
+export const GetMarketKucoinResponse = zod.array(GetMarketKucoinResponseItem)
+
+
+/**
  * @summary Get all USDT spot pairs from MEXC with ticker data
  */
 export const GetMarketMexcResponseItem = zod.object({
@@ -690,6 +734,28 @@ export const GetAsterBalanceResponseItem = zod.object({
   "frozen": zod.string()
 })
 export const GetAsterBalanceResponse = zod.array(GetAsterBalanceResponseItem)
+
+
+/**
+ * @summary Get Gate.io account balance
+ */
+export const GetGateBalanceResponseItem = zod.object({
+  "currency": zod.string(),
+  "available": zod.string(),
+  "frozen": zod.string()
+})
+export const GetGateBalanceResponse = zod.array(GetGateBalanceResponseItem)
+
+
+/**
+ * @summary Get KuCoin account balance
+ */
+export const GetKucoinBalanceResponseItem = zod.object({
+  "currency": zod.string(),
+  "available": zod.string(),
+  "frozen": zod.string()
+})
+export const GetKucoinBalanceResponse = zod.array(GetKucoinBalanceResponseItem)
 
 
 /**

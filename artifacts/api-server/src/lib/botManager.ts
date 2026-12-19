@@ -5,11 +5,15 @@ import { MexcBot } from "./mexcBot";
 import { MexcClient } from "./mexcClient";
 import { AsterBot } from "./asterBot";
 import { AsterClient } from "./asterClient";
+import { GateBot } from "./gateBot";
+import { GateClient } from "./gateClient";
+import { KucoinBot } from "./kucoinBot";
+import { KucoinClient } from "./kucoinClient";
 import { loadPersistedState, savePersistedState } from "./persistence";
 import { getTelegramEventConfig, setTelegramEventConfig, type TelegramEventConfig } from "./telegram";
 import { logger } from "./logger";
 
-export type AnyBot = KrakenBot | XtBot | MexcBot | AsterBot;
+export type AnyBot = KrakenBot | XtBot | MexcBot | AsterBot | GateBot | KucoinBot;
 
 export interface BotInstanceData {
   id: string;
@@ -31,6 +35,8 @@ class BotManager {
     const xtBotsToStart: XtBot[] = [];
     const mexcBotsToStart: MexcBot[] = [];
     const asterBotsToStart: AsterBot[] = [];
+    const gateBotsToStart: GateBot[] = [];
+    const kucoinBotsToStart: KucoinBot[] = [];
 
     for (const p of state.bots) {
       try {
@@ -52,6 +58,8 @@ class BotManager {
           if (bot instanceof XtBot) xtBotsToStart.push(bot);
           else if (bot instanceof MexcBot) mexcBotsToStart.push(bot);
           else if (bot instanceof AsterBot) asterBotsToStart.push(bot);
+          else if (bot instanceof GateBot) gateBotsToStart.push(bot);
+          else if (bot instanceof KucoinBot) kucoinBotsToStart.push(bot);
           else krakenBotsToStart.push(bot as KrakenBot);
         } else if (p.running && isDev) {
           logger.info({ botId: p.id }, "Dev mode: bot not auto-started (run published app or start manually)");
@@ -109,6 +117,34 @@ class BotManager {
       }
     }
 
+    // Cancel ALL open Gate buy orders ONCE before starting any Gate bot.
+    if (gateBotsToStart.length > 0) {
+      const gateClient = new GateClient(
+        process.env["GATE_API_KEY"] ?? "",
+        process.env["GATE_API_SECRET"] ?? ""
+      );
+      const gatePairs = gateBotsToStart.map((b) => b.getConfig().pair);
+      logger.info({ pairs: gatePairs }, "BotManager: cancelling stale Gate open buy orders before autostart");
+      for (const pair of gatePairs) {
+        await gateClient.cancelAllOpenBuyOrders(pair);
+      }
+    }
+
+    // Cancel ALL open KuCoin buy orders ONCE before starting any KuCoin bot.
+    if (kucoinBotsToStart.length > 0) {
+      const kucoinClient = new KucoinClient(
+        process.env["KUCOIN_API_KEY"] ?? "",
+        process.env["KUCOIN_API_SECRET"] ?? "",
+        process.env["KUCOIN_API_PASSPHRASE"] ?? "",
+        process.env["KUCOIN_API_KEY_VERSION"] === "1" ? "1" : "2"
+      );
+      const kucoinPairs = kucoinBotsToStart.map((b) => b.getConfig().pair);
+      logger.info({ pairs: kucoinPairs }, "BotManager: cancelling stale KuCoin open buy orders before autostart");
+      for (const pair of kucoinPairs) {
+        await kucoinClient.cancelAllOpenBuyOrders(pair);
+      }
+    }
+
     for (const bot of krakenBotsToStart) {
       bot.start().catch((err: unknown) => {
         logger.error({ err, botId: bot.getConfig().pair }, "Failed to auto-start Kraken bot on restore");
@@ -130,6 +166,18 @@ class BotManager {
     for (const bot of asterBotsToStart) {
       bot.start().catch((err: unknown) => {
         logger.error({ err, botId: bot.getConfig().pair }, "Failed to auto-start Aster bot on restore");
+      });
+    }
+
+    for (const bot of gateBotsToStart) {
+      bot.start().catch((err: unknown) => {
+        logger.error({ err, botId: bot.getConfig().pair }, "Failed to auto-start Gate bot on restore");
+      });
+    }
+
+    for (const bot of kucoinBotsToStart) {
+      bot.start().catch((err: unknown) => {
+        logger.error({ err, botId: bot.getConfig().pair }, "Failed to auto-start KuCoin bot on restore");
       });
     }
 
@@ -188,6 +236,12 @@ class BotManager {
     }
     if (config.exchange === "aster") {
       return new AsterBot(id, config, () => this.persist());
+    }
+    if (config.exchange === "gate") {
+      return new GateBot(id, config, () => this.persist());
+    }
+    if (config.exchange === "kucoin") {
+      return new KucoinBot(id, config, () => this.persist());
     }
     return new KrakenBot(id, config, () => this.persist());
   }

@@ -29,12 +29,14 @@ import type {
   BotLog,
   ErrorResponse,
   FillRecord,
+  GateAssetBalance,
   GetAllFillsParams,
   GetAllLogsParams,
   GetBotFillsParams,
   GetBotLogsParams,
   GetOrderBookParams,
   HealthStatus,
+  KucoinAssetBalance,
   LogEntry,
   LoginRequest,
   LoginResponse,
@@ -1916,6 +1918,160 @@ export function useGetMarketAster<TData = Awaited<ReturnType<typeof getMarketAst
 
 
 
+export const getGetMarketGateUrl = () => {
+
+
+
+
+  return `/api/market/gate`
+}
+
+/**
+ * @summary Get all USDT spot pairs from Gate.io with ticker data
+ */
+export const getMarketGate = async ( options?: RequestInit): Promise<MarketTicker[]> => {
+
+  return customFetch<MarketTicker[]>(getGetMarketGateUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarketGateQueryKey = () => {
+    return [
+    `/api/market/gate`
+    ] as const;
+    }
+
+
+export const getGetMarketGateQueryOptions = <TData = Awaited<ReturnType<typeof getMarketGate>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketGate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarketGateQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketGate>>> = ({ signal }) => getMarketGate({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketGate>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMarketGateQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketGate>>>
+export type GetMarketGateQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get all USDT spot pairs from Gate.io with ticker data
+ */
+
+export function useGetMarketGate<TData = Awaited<ReturnType<typeof getMarketGate>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketGate>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMarketGateQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetMarketKucoinUrl = () => {
+
+
+
+
+  return `/api/market/kucoin`
+}
+
+/**
+ * @summary Get all USDT spot pairs from KuCoin with ticker data
+ */
+export const getMarketKucoin = async ( options?: RequestInit): Promise<MarketTicker[]> => {
+
+  return customFetch<MarketTicker[]>(getGetMarketKucoinUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarketKucoinQueryKey = () => {
+    return [
+    `/api/market/kucoin`
+    ] as const;
+    }
+
+
+export const getGetMarketKucoinQueryOptions = <TData = Awaited<ReturnType<typeof getMarketKucoin>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketKucoin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarketKucoinQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketKucoin>>> = ({ signal }) => getMarketKucoin({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketKucoin>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMarketKucoinQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketKucoin>>>
+export type GetMarketKucoinQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get all USDT spot pairs from KuCoin with ticker data
+ */
+
+export function useGetMarketKucoin<TData = Awaited<ReturnType<typeof getMarketKucoin>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketKucoin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMarketKucoinQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
 export const getGetMarketMexcUrl = () => {
 
 
@@ -2508,6 +2664,160 @@ export function useGetAsterBalance<TData = Awaited<ReturnType<typeof getAsterBal
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAsterBalanceQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetGateBalanceUrl = () => {
+
+
+
+
+  return `/api/account/gate-balance`
+}
+
+/**
+ * @summary Get Gate.io account balance
+ */
+export const getGateBalance = async ( options?: RequestInit): Promise<GateAssetBalance[]> => {
+
+  return customFetch<GateAssetBalance[]>(getGetGateBalanceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGateBalanceQueryKey = () => {
+    return [
+    `/api/account/gate-balance`
+    ] as const;
+    }
+
+
+export const getGetGateBalanceQueryOptions = <TData = Awaited<ReturnType<typeof getGateBalance>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGateBalance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGateBalanceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGateBalance>>> = ({ signal }) => getGateBalance({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGateBalance>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGateBalanceQueryResult = NonNullable<Awaited<ReturnType<typeof getGateBalance>>>
+export type GetGateBalanceQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get Gate.io account balance
+ */
+
+export function useGetGateBalance<TData = Awaited<ReturnType<typeof getGateBalance>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGateBalance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGateBalanceQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetKucoinBalanceUrl = () => {
+
+
+
+
+  return `/api/account/kucoin-balance`
+}
+
+/**
+ * @summary Get KuCoin account balance
+ */
+export const getKucoinBalance = async ( options?: RequestInit): Promise<KucoinAssetBalance[]> => {
+
+  return customFetch<KucoinAssetBalance[]>(getGetKucoinBalanceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetKucoinBalanceQueryKey = () => {
+    return [
+    `/api/account/kucoin-balance`
+    ] as const;
+    }
+
+
+export const getGetKucoinBalanceQueryOptions = <TData = Awaited<ReturnType<typeof getKucoinBalance>>, TError = ErrorType<ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getKucoinBalance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetKucoinBalanceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getKucoinBalance>>> = ({ signal }) => getKucoinBalance({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getKucoinBalance>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetKucoinBalanceQueryResult = NonNullable<Awaited<ReturnType<typeof getKucoinBalance>>>
+export type GetKucoinBalanceQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get KuCoin account balance
+ */
+
+export function useGetKucoinBalance<TData = Awaited<ReturnType<typeof getKucoinBalance>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getKucoinBalance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetKucoinBalanceQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

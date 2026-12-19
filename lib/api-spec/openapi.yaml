@@ -431,7 +431,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [kraken, xt, mexc, aster]
+            enum: [kraken, xt, mexc, aster, gate, kucoin]
             default: kraken
       responses:
         "200":
@@ -574,6 +574,48 @@ paths:
                   $ref: "#/components/schemas/MarketTicker"
         "500":
           description: Aster API error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /market/gate:
+    get:
+      operationId: getMarketGate
+      tags: [bots]
+      summary: Get all USDT spot pairs from Gate.io with ticker data
+      responses:
+        "200":
+          description: Gate market tickers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MarketTicker"
+        "500":
+          description: Gate API error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /market/kucoin:
+    get:
+      operationId: getMarketKucoin
+      tags: [bots]
+      summary: Get all USDT spot pairs from KuCoin with ticker data
+      responses:
+        "200":
+          description: KuCoin market tickers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MarketTicker"
+        "500":
+          description: KuCoin API error
           content:
             application/json:
               schema:
@@ -736,6 +778,48 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /account/gate-balance:
+    get:
+      operationId: getGateBalance
+      tags: [account]
+      summary: Get Gate.io account balance
+      responses:
+        "200":
+          description: Gate account balances
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GateAssetBalance"
+        "500":
+          description: Gate API error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /account/kucoin-balance:
+    get:
+      operationId: getKucoinBalance
+      tags: [account]
+      summary: Get KuCoin account balance
+      responses:
+        "200":
+          description: KuCoin account balances
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KucoinAssetBalance"
+        "500":
+          description: KuCoin API error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /account/balance:
     get:
       operationId: getAccountBalance
@@ -845,7 +929,7 @@ components:
           default: 5
         exchange:
           type: string
-          enum: [kraken, xt, mexc, aster]
+          enum: [kraken, xt, mexc, aster, gate, kucoin]
           default: kraken
 
     BotConfigInput:
@@ -875,7 +959,7 @@ components:
           default: 5
         exchange:
           type: string
-          enum: [kraken, xt, mexc, aster]
+          enum: [kraken, xt, mexc, aster, gate, kucoin]
           default: kraken
 
     BotStatus:
@@ -1053,7 +1137,7 @@ components:
 
     ServerInfo:
       type: object
-      required: [publicIp, ipError, krakenConnected, krakenError, xtConnected, xtError, mexcConnected, mexcError, asterConnected, asterError]
+      required: [publicIp, ipError, krakenConnected, krakenError, xtConnected, xtError, mexcConnected, mexcError, asterConnected, asterError, gateConnected, gateError, kucoinConnected, kucoinError]
       properties:
         publicIp:
           type: ["string", "null"]
@@ -1074,6 +1158,14 @@ components:
         asterConnected:
           type: boolean
         asterError:
+          type: ["string", "null"]
+        gateConnected:
+          type: boolean
+        gateError:
+          type: ["string", "null"]
+        kucoinConnected:
+          type: boolean
+        kucoinError:
           type: ["string", "null"]
 
     AssetBalance:
@@ -1112,6 +1204,28 @@ components:
           type: string
 
     AsterAssetBalance:
+      type: object
+      required: [currency, available, frozen]
+      properties:
+        currency:
+          type: string
+        available:
+          type: string
+        frozen:
+          type: string
+
+    GateAssetBalance:
+      type: object
+      required: [currency, available, frozen]
+      properties:
+        currency:
+          type: string
+        available:
+          type: string
+        frozen:
+          type: string
+
+    KucoinAssetBalance:
       type: object
       required: [currency, available, frozen]
       properties:

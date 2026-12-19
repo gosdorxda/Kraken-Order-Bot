@@ -4,3 +4,4 @@
 - [XT.com API signing](xt-api-signing.md) — sapi.xt.com uses two schemes: old X-XT-* for orders, new validate-* for balance; balance endpoint is `/v4/balances` (plural, no params).
 - [MEXC API integration](mexc-api-signing.md) — flat HMAC-SHA256 over the query string for all verbs; order params go in query NOT body; precision from `quotePrecision` because PRICE_FILTER is usually absent.
 - [AsterDex API signing](asterdex-api-signing.md) — V3 uses EIP-712 (domain `AsterSignTransaction`, chainId 1666) signed by an Agent/API wallet; needs `canSpotTrade`; authenticated endpoints blocked until main wallet deposits.
+- [Gate.io & KuCoin API](gate-kucoin-api.md) — Gate: HMAC-SHA512 over `method\npath\nsha512(body)\nts`, pair `BTC_USDT`. KuCoin: HMAC-SHA256 + passphrase (v2 keys need AES-256-ECB-encrypted passphrase), pair `BTC-USDT`, depth via `level2_20` (plain `level2` 404s).

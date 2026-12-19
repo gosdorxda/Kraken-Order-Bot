@@ -66,6 +66,14 @@ export default defineConfig({
     fs: {
       strict: true,
     },
+    // Saat dev lokal, teruskan /api ke server backend (di Replit routing
+    // dilakukan oleh platform, jadi proxy ini tidak dibutuhkan di sana).
+    proxy: {
+      "/api": {
+        target: process.env.API_PROXY_TARGET ?? "http://127.0.0.1:8080",
+        changeOrigin: true,
+      },
+    },
   },
   preview: {
     port,

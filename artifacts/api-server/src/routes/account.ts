@@ -3,6 +3,8 @@ import { fetchBalance, fetchLockedZusd } from "../lib/krakenBot";
 import { XtClient } from "../lib/xtClient";
 import { MexcClient } from "../lib/mexcClient";
 import { AsterClient } from "../lib/asterClient";
+import { GateClient } from "../lib/gateClient";
+import { KucoinClient } from "../lib/kucoinClient";
 import { GetAccountBalanceResponse } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -79,6 +81,38 @@ router.get("/account/aster-balance", async (req, res): Promise<void> => {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     req.log.warn({ err: msg }, "Aster balance fetch failed (returning empty)");
+    res.json([]);
+  }
+});
+
+router.get("/account/gate-balance", async (req, res): Promise<void> => {
+  try {
+    const gateClient = new GateClient(
+      process.env["GATE_API_KEY"] ?? "",
+      process.env["GATE_API_SECRET"] ?? ""
+    );
+    const balances = await gateClient.getBalance();
+    res.json(balances);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    req.log.warn({ err: msg }, "Gate balance fetch failed (returning empty)");
+    res.json([]);
+  }
+});
+
+router.get("/account/kucoin-balance", async (req, res): Promise<void> => {
+  try {
+    const kucoinClient = new KucoinClient(
+      process.env["KUCOIN_API_KEY"] ?? "",
+      process.env["KUCOIN_API_SECRET"] ?? "",
+      process.env["KUCOIN_API_PASSPHRASE"] ?? "",
+      process.env["KUCOIN_API_KEY_VERSION"] === "1" ? "1" : "2"
+    );
+    const balances = await kucoinClient.getBalance();
+    res.json(balances);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    req.log.warn({ err: msg }, "KuCoin balance fetch failed (returning empty)");
     res.json([]);
   }
 });

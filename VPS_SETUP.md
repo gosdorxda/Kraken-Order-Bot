@@ -87,6 +87,16 @@ ASTER_SIGNER=
 ASTER_SIGNER_PRIVATE_KEY=
 # ASTER_CHAIN=Mainnet
 
+# Gate.io (opsional, isi jika pakai bot Gate)
+GATE_API_KEY=
+GATE_API_SECRET=
+
+# KuCoin (opsional, isi jika pakai bot KuCoin)
+KUCOIN_API_KEY=
+KUCOIN_API_SECRET=
+KUCOIN_API_PASSPHRASE=
+# KUCOIN_API_KEY_VERSION=2
+
 # Dashboard auth (wajib)
 DASHBOARD_PASSWORD=password_dashboard_kamu
 SESSION_SECRET=random_string_minimal_32_karakter

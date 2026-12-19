@@ -8,6 +8,8 @@ import {
   useGetXtBalance,
   useGetMexcBalance,
   useGetAsterBalance,
+  useGetGateBalance,
+  useGetKucoinBalance,
   getGetTelegramSettingsQueryKey,
   getGetServerInfoQueryKey,
   getGetSystemStatsQueryKey,
@@ -15,6 +17,8 @@ import {
   getGetXtBalanceQueryKey,
   getGetMexcBalanceQueryKey,
   getGetAsterBalanceQueryKey,
+  getGetGateBalanceQueryKey,
+  getGetKucoinBalanceQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -131,6 +135,40 @@ function ConnectionPanel() {
               )}
               <p className="text-[11px] text-muted-foreground">
                 {info?.asterConnected ? "API wallet valid & terautentikasi" : (info?.asterError ?? "Periksa kredensial API wallet")}
+              </p>
+            </div>
+
+            {/* Gate.io API status */}
+            <div className="rounded-lg border border-border bg-background p-4 space-y-2">
+              <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Gate.io API</p>
+              {info?.gateConnected ? (
+                <div className="flex items-center gap-2 text-emerald-400 font-medium text-sm">
+                  <CheckCircle2 className="w-4 h-4" /> Terhubung
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-red-400 font-medium text-sm">
+                  <XCircle className="w-4 h-4" /> Gagal
+                </div>
+              )}
+              <p className="text-[11px] text-muted-foreground">
+                {info?.gateConnected ? "API key valid & terautentikasi" : (info?.gateError ?? "Periksa kredensial API key")}
+              </p>
+            </div>
+
+            {/* KuCoin API status */}
+            <div className="rounded-lg border border-border bg-background p-4 space-y-2">
+              <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">KuCoin API</p>
+              {info?.kucoinConnected ? (
+                <div className="flex items-center gap-2 text-emerald-400 font-medium text-sm">
+                  <CheckCircle2 className="w-4 h-4" /> Terhubung
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-red-400 font-medium text-sm">
+                  <XCircle className="w-4 h-4" /> Gagal
+                </div>
+              )}
+              <p className="text-[11px] text-muted-foreground">
+                {info?.kucoinConnected ? "API key valid & terautentikasi" : (info?.kucoinError ?? "Periksa kredensial API key")}
               </p>
             </div>
 
@@ -398,6 +436,8 @@ const EXCHANGE_DEFS: { id: ExchangeId; label: string; color: string; badge: stri
   { id: "xt",        label: "XT.com",    color: "#0ea5e9", badge: "XT" },
   { id: "mexc",      label: "MEXC",      color: "#0f766e", badge: "MX" },
   { id: "aster",     label: "AsterDex",  color: "#7c2d12", badge: "AS" },
+  { id: "gate",      label: "Gate.io",   color: "#1554b8", badge: "GT" },
+  { id: "kucoin",    label: "KuCoin",    color: "#1b8a5a", badge: "KC" },
 ];
 
 // USD-equivalent total balance per exchange, mirrors the calculation used
@@ -415,11 +455,19 @@ function useExchangeBalanceTotals(): Record<ExchangeId, { total: number | null; 
   const { data: asterBalances, isLoading: asterLoading } = useGetAsterBalance({
     query: { refetchInterval: 300000, retry: false, queryKey: getGetAsterBalanceQueryKey() },
   });
+  const { data: gateBalances, isLoading: gateLoading } = useGetGateBalance({
+    query: { refetchInterval: 300000, retry: false, queryKey: getGetGateBalanceQueryKey() },
+  });
+  const { data: kucoinBalances, isLoading: kucoinLoading } = useGetKucoinBalance({
+    query: { refetchInterval: 300000, retry: false, queryKey: getGetKucoinBalanceQueryKey() },
+  });
 
   const krakenUsd = krakenBalances?.find((a) => a.asset === "ZUSD");
   const xtUsdt = xtBalances?.find((a) => a.currency.toUpperCase() === "USDT");
   const mexcUsdt = mexcBalances?.find((a) => a.currency.toUpperCase() === "USDT");
   const asterUsdt = asterBalances?.find((a) => a.currency.toUpperCase() === "USDT");
+  const gateUsdt = gateBalances?.find((a) => a.currency.toUpperCase() === "USDT");
+  const kucoinUsdt = kucoinBalances?.find((a) => a.currency.toUpperCase() === "USDT");
 
   return {
     kraken: { total: krakenUsd ? parseFloat(krakenUsd.balance) : null, isLoading: krakenLoading },
@@ -434,6 +482,14 @@ function useExchangeBalanceTotals(): Record<ExchangeId, { total: number | null; 
     aster: {
       total: asterUsdt ? parseFloat(asterUsdt.available) + parseFloat(asterUsdt.frozen) : null,
       isLoading: asterLoading,
+    },
+    gate: {
+      total: gateUsdt ? parseFloat(gateUsdt.available) + parseFloat(gateUsdt.frozen) : null,
+      isLoading: gateLoading,
+    },
+    kucoin: {
+      total: kucoinUsdt ? parseFloat(kucoinUsdt.available) + parseFloat(kucoinUsdt.frozen) : null,
+      isLoading: kucoinLoading,
     },
   };
 }

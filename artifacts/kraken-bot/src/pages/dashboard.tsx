@@ -14,12 +14,16 @@ import {
   useGetXtBalance,
   useGetMexcBalance,
   useGetAsterBalance,
+  useGetGateBalance,
+  useGetKucoinBalance,
   useGetBotLogs,
   useGetBotFills,
   useGetMarket,
   useGetMarketXt,
   useGetMarketMexc,
   useGetMarketAster,
+  useGetMarketGate,
+  useGetMarketKucoin,
   getListBotsQueryKey,
   getGetOrderBookQueryKey,
   getGetBotLogsQueryKey,
@@ -28,10 +32,14 @@ import {
   getGetXtBalanceQueryKey,
   getGetMexcBalanceQueryKey,
   getGetAsterBalanceQueryKey,
+  getGetGateBalanceQueryKey,
+  getGetKucoinBalanceQueryKey,
   getGetMarketQueryKey,
   getGetMarketXtQueryKey,
   getGetMarketMexcQueryKey,
   getGetMarketAsterQueryKey,
+  getGetMarketGateQueryKey,
+  getGetMarketKucoinQueryKey,
 } from "@workspace/api-client-react";
 import type { BotInstance, MarketTicker } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -69,10 +77,12 @@ const PAIR_RULES: Record<string, { pattern: RegExp; hint: string }> = {
   xt:        { pattern: /^[a-z0-9]+_[a-z0-9]+$/, hint: "Huruf kecil dengan garis bawah, mis. btc_usdt" },
   mexc:      { pattern: /^[A-Z0-9]+USDT$/, hint: "Huruf besar tanpa pemisah, mis. BTCUSDT" },
   aster:     { pattern: /^[A-Z0-9]+USDT$/, hint: "Huruf besar tanpa pemisah, mis. BTCUSDT" },
+  gate:      { pattern: /^[A-Z0-9]+_USDT$/, hint: "Huruf besar dengan garis bawah, mis. BTC_USDT" },
+  kucoin:    { pattern: /^[A-Z0-9]+-USDT$/, hint: "Huruf besar dengan tanda hubung, mis. BTC-USDT" },
 };
 
 const configSchema = z.object({
-  exchange: z.enum(["kraken", "xt", "mexc", "aster"]).default("kraken"),
+  exchange: z.enum(["kraken", "xt", "mexc", "aster", "gate", "kucoin"]).default("kraken"),
   pair: z.string().min(1, "Trading pair wajib diisi"),
   orderSize: z.string().min(1, "Jumlah coin wajib diisi"),
   maxBidPrice: z.string().min(1, "Max bid price wajib diisi"),
@@ -107,6 +117,8 @@ const EXCHANGE_HINTS: Record<string, { pairExample: string; pairPlaceholder: str
   xt:        { pairExample: "btc_usdt, sol_usdt",  pairPlaceholder: "btc_usdt" },
   mexc:      { pairExample: "BTCUSDT, SOLUSDT",  pairPlaceholder: "BTCUSDT" },
   aster:     { pairExample: "BTCUSDT, ETHUSDT",  pairPlaceholder: "BTCUSDT" },
+  gate:      { pairExample: "BTC_USDT, ETH_USDT", pairPlaceholder: "BTC_USDT" },
+  kucoin:    { pairExample: "BTC-USDT, ETH-USDT", pairPlaceholder: "BTC-USDT" },
 };
 
 // --- Helpers -----------------------------------------------------------------
@@ -151,6 +163,8 @@ const EXCHANGE_STYLE: Record<string, { label: string; bg: string }> = {
   xt:        { label: "XT", bg: "color-mix(in srgb, #0ea5e9 85%, #0284c7)" },
   mexc:      { label: "MX", bg: "color-mix(in srgb, #0f766e 85%, #115e59)" },
   aster:     { label: "AS", bg: "color-mix(in srgb, #7c2d12 85%, #9a3412)" },
+  gate:      { label: "GT", bg: "color-mix(in srgb, #1554b8 85%, #0f3d8c)" },
+  kucoin:    { label: "KC", bg: "color-mix(in srgb, #1b8a5a 85%, #116640)" },
 };
 
 function isHoldingAtMax(bot: BotInstance): boolean {
@@ -191,7 +205,7 @@ function RunningDot({ running }: { running: boolean }) {
 
 // --- Live market reference ----------------------------------------------------
 
-function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax }: { pair: string; exchange: "kraken" | "xt" | "mexc" | "aster"; tickSize: string; maxBidPrice: string; holdAtMax?: boolean }) {
+function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax }: { pair: string; exchange: "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin"; tickSize: string; maxBidPrice: string; holdAtMax?: boolean }) {
   const { data: book, isLoading } = useGetOrderBook(
     { pair, exchange },
     { query: { refetchInterval: 2000, enabled: pair.length > 0, queryKey: getGetOrderBookQueryKey({ pair, exchange }) } }
@@ -255,7 +269,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
     reValidateMode: "onChange",
     values: isEdit
       ? {
-          exchange: (editBot.config.exchange as "kraken" | "xt" | "mexc" | "aster") ?? "kraken",
+          exchange: (editBot.config.exchange as "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin") ?? "kraken",
           pair: editBot.config.pair,
           orderSize: editBot.config.orderSize,
           maxBidPrice: editBot.config.maxBidPrice,
@@ -279,7 +293,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
 
   // Auto-fill tickSize dari aturan presisi exchange (XT / MEXC / Aster)
   const [fillingTick, setFillingTick] = useState(false);
-  const supportsPrecision = watchExchange === "xt" || watchExchange === "mexc" || watchExchange === "aster";
+  const supportsPrecision = watchExchange === "xt" || watchExchange === "mexc" || watchExchange === "aster" || watchExchange === "gate" || watchExchange === "kucoin";
 
   const autoFillTickSize = async () => {
     const pair = watchPair.trim();
@@ -370,6 +384,8 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                     <SelectItem value="xt">XT.com</SelectItem>
                     <SelectItem value="mexc">MEXC</SelectItem>
                     <SelectItem value="aster">AsterDex</SelectItem>
+                    <SelectItem value="gate">Gate.io</SelectItem>
+                    <SelectItem value="kucoin">KuCoin</SelectItem>
                   </SelectContent>
                 </Select>
                 {isEdit && <FormDescription className="text-[11px]">Exchange tidak bisa diubah setelah bot dibuat.</FormDescription>}
@@ -673,10 +689,23 @@ function BotVolumeAster({ pair }: { pair: string }) {
   return <VolumeDisplay data={data} pair={pair} />;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function BotVolumeGate({ pair }: { pair: string }) {
+  const { data } = useGetMarketGate({ query: { ...MARKET_QUERY_OPTS, queryKey: getGetMarketGateQueryKey() } as any });
+  return <VolumeDisplay data={data} pair={pair} />;
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function BotVolumeKucoin({ pair }: { pair: string }) {
+  const { data } = useGetMarketKucoin({ query: { ...MARKET_QUERY_OPTS, queryKey: getGetMarketKucoinQueryKey() } as any });
+  return <VolumeDisplay data={data} pair={pair} />;
+}
+
 function BotVolume({ exchange, pair }: { exchange: string; pair: string }) {
   if (exchange === "xt")    return <BotVolumeXt pair={pair} />;
   if (exchange === "mexc")  return <BotVolumeMexc pair={pair} />;
   if (exchange === "aster") return <BotVolumeAster pair={pair} />;
+  if (exchange === "gate") return <BotVolumeGate pair={pair} />;
+  if (exchange === "kucoin") return <BotVolumeKucoin pair={pair} />;
   return <BotVolumeKraken pair={pair} />;
 }
 
@@ -875,6 +904,8 @@ export default function Dashboard() {
   const { data: xtBalances } = useGetXtBalance({ query: { refetchInterval: 300000, retry: false, queryKey: getGetXtBalanceQueryKey() } });
   const { data: mexcBalances } = useGetMexcBalance({ query: { refetchInterval: 300000, retry: false, queryKey: getGetMexcBalanceQueryKey() } });
   const { data: asterBalances } = useGetAsterBalance({ query: { refetchInterval: 300000, retry: false, queryKey: getGetAsterBalanceQueryKey() } });
+  const { data: gateBalances } = useGetGateBalance({ query: { refetchInterval: 300000, retry: false, queryKey: getGetGateBalanceQueryKey() } });
+  const { data: kucoinBalances } = useGetKucoinBalance({ query: { refetchInterval: 300000, retry: false, queryKey: getGetKucoinBalanceQueryKey() } });
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -888,10 +919,12 @@ export default function Dashboard() {
   const [xtOpen, setXtOpen] = useState(false);
   const [mexcOpen, setMexcOpen] = useState(false);
   const [asterOpen, setAsterOpen] = useState(false);
+  const [gateOpen, setGateOpen] = useState(false);
+  const [kucoinOpen, setKucoinOpen] = useState(false);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "running" | "stopped">("all");
-  const [exchangeFilter, setExchangeFilter] = useState<"all" | "kraken" | "xt" | "mexc" | "aster">("all");
+  const [exchangeFilter, setExchangeFilter] = useState<"all" | "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin">("all");
 
   const openAdd = () => { setEditBot(null); setDialogOpen(true); };
   const openEdit = (bot: BotInstance) => { setEditBot(bot); setDialogOpen(true); };
@@ -904,7 +937,7 @@ export default function Dashboard() {
         method: "POST",
         headers: { Authorization: `Bearer ${getToken() ?? ""}` },
       });
-      const data = await res.json() as { botsTopped: number; krakenCancelled: number; xtCancelled: number; mexcCancelled?: number; asterCancelled?: number; errors: string[] };
+      const data = await res.json() as { botsTopped: number; krakenCancelled: number; xtCancelled: number; mexcCancelled?: number; asterCancelled?: number; gateCancelled?: number; kucoinCancelled?: number; errors: string[] };
       queryClient.invalidateQueries({ queryKey: getListBotsQueryKey() });
       const parts: string[] = [];
       if (data.botsTopped > 0) parts.push(`${data.botsTopped} bot dihentikan`);
@@ -912,6 +945,8 @@ export default function Dashboard() {
       if (data.xtCancelled > 0) parts.push(`${data.xtCancelled} pair XT dibersihkan`);
       if (data.mexcCancelled && data.mexcCancelled > 0) parts.push(`${data.mexcCancelled} pair MEXC dibersihkan`);
       if (data.asterCancelled && data.asterCancelled > 0) parts.push(`${data.asterCancelled} pair Aster dibersihkan`);
+      if (data.gateCancelled && data.gateCancelled > 0) parts.push(`${data.gateCancelled} pair Gate dibersihkan`);
+      if (data.kucoinCancelled && data.kucoinCancelled > 0) parts.push(`${data.kucoinCancelled} pair KuCoin dibersihkan`);
       toast({
         title: "Emergency Stop selesai",
         description: parts.length > 0 ? parts.join(" · ") : "Tidak ada order aktif yang ditemukan",
@@ -942,11 +977,11 @@ export default function Dashboard() {
     return acc + (parseFloat(a.balance) || 0);
   }, 0) ?? 0;
   const totalCapital =
-    krakenUsdTotal + sumUsd(xtBalances) + sumUsd(mexcBalances) + sumUsd(asterBalances);
+    krakenUsdTotal + sumUsd(xtBalances) + sumUsd(mexcBalances) + sumUsd(asterBalances) + sumUsd(gateBalances) + sumUsd(kucoinBalances);
   const hasCapital = totalCapital > 0;
 
   const visibleBots = (bots ?? []).filter((b) => {
-    const exc = (b.config.exchange ?? "kraken") as "kraken" | "xt" | "mexc" | "aster";
+    const exc = (b.config.exchange ?? "kraken") as "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin";
     if (!isEnabled(exc)) return false;
     if (exchangeFilter !== "all" && exc !== exchangeFilter) return false;
     if (statusFilter === "running" && !b.status.running) return false;
@@ -1038,7 +1073,7 @@ export default function Dashboard() {
 
           {/* Exchange filter */}
           <div className="w-px h-5 bg-border/60 hidden sm:block" />
-          {(["all", "kraken", "xt", "mexc", "aster"] as const).map((v) => (
+          {(["all", "kraken", "xt", "mexc", "aster", "gate", "kucoin"] as const).map((v) => (
             <button
               key={v}
               onClick={() => setExchangeFilter(v)}
@@ -1048,7 +1083,7 @@ export default function Dashboard() {
                   : "border-border text-muted-foreground hover:text-foreground hover:bg-secondary"
               }`}
             >
-              {v === "all" ? "Exchange" : v === "kraken" ? "Kraken" : v === "xt" ? "XT" : v === "mexc" ? "MEXC" : "Aster"}
+              {v === "all" ? "Exchange" : v === "kraken" ? "Kraken" : v === "xt" ? "XT" : v === "mexc" ? "MEXC" : v === "aster" ? "Aster" : v === "gate" ? "Gate" : "KuCoin"}
             </button>
           ))}
 
@@ -1065,13 +1100,15 @@ export default function Dashboard() {
       )}
 
       {/* Balance cards — Kraken, XT & MEXC collapsible */}
-      {(krakenBalances?.length || xtBalances?.length || mexcBalances?.length || asterBalances?.length) ? (
+      {(krakenBalances?.length || xtBalances?.length || mexcBalances?.length || asterBalances?.length || gateBalances?.length || kucoinBalances?.length) ? (
         <div className={`grid grid-cols-1 gap-3 ${
           [
             isEnabled("kraken") && krakenBalances && krakenBalances.length > 0,
             isEnabled("xt") && xtBalances && xtBalances.length > 0,
             isEnabled("mexc") && mexcBalances && mexcBalances.length > 0,
             isEnabled("aster") && asterBalances && asterBalances.length > 0,
+            isEnabled("gate") && gateBalances && gateBalances.length > 0,
+            isEnabled("kucoin") && kucoinBalances && kucoinBalances.length > 0,
           ].filter(Boolean).length > 1
             ? "sm:grid-cols-2"
             : ""
@@ -1385,6 +1422,158 @@ export default function Dashboard() {
             );
           })()}
 
+          {/* Gate.io */}
+          {isEnabled("gate") && gateBalances && gateBalances.length > 0 && (() => {
+            const usdt    = gateBalances.find((a) => a.currency.toUpperCase() === "USDT");
+            const avail   = usdt ? parseFloat(usdt.available) : null;
+            const frozen  = usdt ? parseFloat(usdt.frozen)    : null;
+            const total   = avail != null && frozen != null ? avail + frozen : null;
+            const freePct = (total && total > 0 && avail != null) ? (avail / total) * 100 : 100;
+            return (
+              <div className="bg-card border border-border rounded-xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setGateOpen((v) => !v)}
+                  className="w-full text-left"
+                >
+                  <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #1554b8 6%, transparent)" }}>
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #1554b8 85%, #0f3d8c)" }}>GT</div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold leading-none">Gate.io</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {total != null && (
+                        <span className="font-mono text-sm font-semibold tabular-nums">
+                          <span className="text-[11px] text-muted-foreground">$</span>
+                          {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      )}
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
+                      {gateOpen ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                    </div>
+                  </div>
+                  {total != null && (
+                    <div className="px-4 pb-3 pt-1" style={{ background: "color-mix(in srgb, #1554b8 6%, transparent)" }}>
+                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                        <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                      </div>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <span className="text-[11px] text-emerald-500 font-medium">bebas {avail != null ? `${avail.toFixed(2)}` : "—"}</span>
+                        {frozen != null && frozen > 0 && (
+                          <><span className="text-[11px] text-muted-foreground/50">·</span>
+                          <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </button>
+                {gateOpen && (
+                  <div className="divide-y divide-border/50 border-t border-border">
+                    {gateBalances.map((a) => {
+                      const isUSDT  = a.currency.toUpperCase() === "USDT";
+                      const av      = parseFloat(a.available);
+                      const fr      = parseFloat(a.frozen);
+                      const tot     = av + fr;
+                      const dp      = isUSDT ? 2 : tot < 0.01 ? 6 : 4;
+                      const label   = a.currency.toUpperCase();
+                      return (
+                        <div key={a.currency} className="flex items-center justify-between px-4 py-2.5">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center">
+                              <span className="text-[9px] font-bold text-muted-foreground">{label.slice(0, 3)}</span>
+                            </div>
+                            <span className="text-xs font-medium text-muted-foreground">{label}</span>
+                          </div>
+                          <p className="font-mono text-sm font-semibold tabular-nums">
+                            {isUSDT ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
+                            {tot.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* KuCoin */}
+          {isEnabled("kucoin") && kucoinBalances && kucoinBalances.length > 0 && (() => {
+            const usdt    = kucoinBalances.find((a) => a.currency.toUpperCase() === "USDT");
+            const avail   = usdt ? parseFloat(usdt.available) : null;
+            const frozen  = usdt ? parseFloat(usdt.frozen)    : null;
+            const total   = avail != null && frozen != null ? avail + frozen : null;
+            const freePct = (total && total > 0 && avail != null) ? (avail / total) * 100 : 100;
+            return (
+              <div className="bg-card border border-border rounded-xl overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setKucoinOpen((v) => !v)}
+                  className="w-full text-left"
+                >
+                  <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #1b8a5a 6%, transparent)" }}>
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #1b8a5a 85%, #116640)" }}>KC</div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold leading-none">KuCoin</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {total != null && (
+                        <span className="font-mono text-sm font-semibold tabular-nums">
+                          <span className="text-[11px] text-muted-foreground">$</span>
+                          {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      )}
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
+                      {kucoinOpen ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                    </div>
+                  </div>
+                  {total != null && (
+                    <div className="px-4 pb-3 pt-1" style={{ background: "color-mix(in srgb, #1b8a5a 6%, transparent)" }}>
+                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                        <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                      </div>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <span className="text-[11px] text-emerald-500 font-medium">bebas {avail != null ? `${avail.toFixed(2)}` : "—"}</span>
+                        {frozen != null && frozen > 0 && (
+                          <><span className="text-[11px] text-muted-foreground/50">·</span>
+                          <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </button>
+                {kucoinOpen && (
+                  <div className="divide-y divide-border/50 border-t border-border">
+                    {kucoinBalances.map((a) => {
+                      const isUSDT  = a.currency.toUpperCase() === "USDT";
+                      const av      = parseFloat(a.available);
+                      const fr      = parseFloat(a.frozen);
+                      const tot     = av + fr;
+                      const dp      = isUSDT ? 2 : tot < 0.01 ? 6 : 4;
+                      const label   = a.currency.toUpperCase();
+                      return (
+                        <div key={a.currency} className="flex items-center justify-between px-4 py-2.5">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center">
+                              <span className="text-[9px] font-bold text-muted-foreground">{label.slice(0, 3)}</span>
+                            </div>
+                            <span className="text-xs font-medium text-muted-foreground">{label}</span>
+                          </div>
+                          <p className="font-mono text-sm font-semibold tabular-nums">
+                            {isUSDT ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
+                            {tot.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
         </div>
       ) : null}
 
@@ -1457,7 +1646,7 @@ export default function Dashboard() {
                 <p>Ini akan melakukan <span className="font-semibold text-foreground">dua hal sekaligus</span>:</p>
                 <div className="pl-3 border-l-2 border-border space-y-1">
                   <p>• Menghentikan semua bot yang sedang berjalan</p>
-                  <p>• Membatalkan semua order beli terbuka di semua exchange (Kraken, XT &amp; MEXC)</p>
+                  <p>• Membatalkan semua order beli terbuka di semua exchange (Kraken, XT, MEXC, Aster, Gate &amp; KuCoin)</p>
                 </div>
                 <p className="text-amber-400 font-medium">Bot tidak dihapus — kamu bisa start ulang kapan saja.</p>
               </div>

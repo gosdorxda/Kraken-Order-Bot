@@ -12,6 +12,8 @@ Kraken top-of-book buy bot with real-time web dashboard. Automatically stays at 
 - Required env: `KRAKEN_API_KEY`, `KRAKEN_API_SECRET` — Kraken API credentials
 - Required env (MEXC): `MEXC_API_KEY`, `MEXC_API_SECRET` — wajib untuk menjalankan MEXC bot
 - Required env (AsterDex): `ASTER_USER`, `ASTER_SIGNER`, `ASTER_SIGNER_PRIVATE_KEY` — API Wallet (Agent) + private key; `ASTER_CHAIN` opsional (`Mainnet`/`Testnet`, default Mainnet). Private key HARUS milik API wallet, bukan main wallet.
+- Required env (Gate.io): `GATE_API_KEY`, `GATE_API_SECRET` — API v4 key (halaman APIv4Keys), izin spot trade.
+- Required env (KuCoin): `KUCOIN_API_KEY`, `KUCOIN_API_SECRET`, `KUCOIN_API_PASSPHRASE` — `KUCOIN_API_KEY_VERSION` opsional (`2` default untuk key baru, `1` untuk key lama).
 - Optional env: `DATA_DIR` — folder tempat state bot (`state.json`) dan app settings (`app-settings.json`) disimpan. Default: `<cwd>/data`. Di VPS, set ke path persisten, misalnya `/opt/krkn-bot/data`.
 
 ## Stack
@@ -62,6 +64,8 @@ Kraken top-of-book buy bot with real-time web dashboard. Automatically stays at 
 - MEXC pair format: `BTCUSDT` (no separator). Price precision comes from `exchangeInfo` → `quotePrecision` (MEXC does not always expose a PRICE_FILTER).
 - MEXC signs the full query string (including `timestamp`) with HMAC-SHA256 for every verb, including POST/DELETE.
 - AsterDex uses EIP-712 signing (`ethers`) with an Agent/API wallet — NOT HMAC. Params are serialized in insertion order (never sorted) and signed with domain `AsterSignTransaction` / chainId 1666 (Mainnet) or 714 (Testnet). `exchangeInfo` ignores the `symbol` param and always returns all symbols, so precision lookup must match the symbol exactly.
+- Gate.io signs `${method}\n${path+query}\n${sha512(body)}\n${timestamp}` with HMAC-**SHA512** (headers `KEY`, `SIGN`, `Timestamp`). Pair format `BTC_USDT`. Min order value ≈ $3.
+- KuCoin signs `${timestamp}${method}${path+query}${body}` with HMAC-SHA256 → base64, plus `KC-API-Passphrase`. For API key **v2** the passphrase must be AES-256-ECB encrypted with the secret (handled by `kucoinClient.ts`; requires a 32-byte secret). Pair format `BTC-USDT`. Use `api.kucoin.com` + `/api/v1/market/orderbook/level2_20` for depth (plain `level2` 404s).
 - Always run `pnpm --filter @workspace/api-spec run codegen` after changing `openapi.yaml`.
 - The `kraken-api` package resolves Promises (not callbacks) when called as `client.api(method, params)`.
 

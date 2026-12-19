@@ -4,12 +4,16 @@ import { fetchOrderBook, fetchMarket, emergencyCancelAllKrakenBuyOrders } from "
 import { fetchXtOrderBook, XtClient, fetchXtSymbolPrecision } from "../lib/xtClient";
 import { fetchMexcOrderBook, MexcClient, fetchMexcSymbolPrecision } from "../lib/mexcClient";
 import { fetchAsterOrderBook, AsterClient, fetchAsterSymbolPrecision } from "../lib/asterClient";
+import { fetchGateOrderBook, GateClient, fetchGateSymbolPrecision } from "../lib/gateClient";
+import { fetchKucoinOrderBook, KucoinClient, fetchKucoinSymbolPrecision } from "../lib/kucoinClient";
 import { fetchAscendexMarket } from "../lib/ascendexMarket";
 import { fetchXtMarket } from "../lib/xtMarket";
 import { fetchBiconomyMarket } from "../lib/biconomyMarket";
 import { fetchBitrueMarket } from "../lib/bitrueMarket";
 import { fetchMexcMarket } from "../lib/mexcMarket";
 import { fetchAsterMarket } from "../lib/asterMarket";
+import { fetchGateMarket } from "../lib/gateMarket";
+import { fetchKucoinMarket } from "../lib/kucoinMarket";
 import {
   CreateBotBody,
   UpdateBotConfigBody,
@@ -199,7 +203,11 @@ router.get("/bots/:botId/orderbook", async (req, res): Promise<void> => {
         ? await fetchMexcOrderBook(pair)
         : config.exchange === "aster"
           ? await fetchAsterOrderBook(pair)
-          : await fetchOrderBook(pair);
+          : config.exchange === "gate"
+            ? await fetchGateOrderBook(pair)
+            : config.exchange === "kucoin"
+              ? await fetchKucoinOrderBook(pair)
+              : await fetchOrderBook(pair);
     res.json(
       GetBotOrderBookResponse.parse({
         pair,
@@ -226,7 +234,11 @@ router.get("/orderbook", async (req, res): Promise<void> => {
         ? await fetchMexcOrderBook(qp.data.pair)
         : qp.data.exchange === "aster"
           ? await fetchAsterOrderBook(qp.data.pair)
-          : await fetchOrderBook(qp.data.pair);
+          : qp.data.exchange === "gate"
+            ? await fetchGateOrderBook(qp.data.pair)
+            : qp.data.exchange === "kucoin"
+              ? await fetchKucoinOrderBook(qp.data.pair)
+              : await fetchOrderBook(qp.data.pair);
     res.json(
       GetOrderBookResponse.parse({
         pair: qp.data.pair,
@@ -262,6 +274,10 @@ router.get("/symbol-precision", async (req, res): Promise<void> => {
       result = { pricePrecision: r.pricePrecision, quantityPrecision: 8 };
     } else if (exchange === "aster") {
       result = await fetchAsterSymbolPrecision(pair);
+    } else if (exchange === "gate") {
+      result = await fetchGateSymbolPrecision(pair);
+    } else if (exchange === "kucoin") {
+      result = await fetchKucoinSymbolPrecision(pair);
     } else {
       res.status(404).json({ error: `precision not available for exchange '${exchange}'` });
       return;
@@ -349,18 +365,38 @@ router.get("/market/aster", async (_req, res): Promise<void> => {
   }
 });
 
+router.get("/market/gate", async (_req, res): Promise<void> => {
+  try {
+    const tickers = await fetchGateMarket();
+    res.json(tickers);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
+router.get("/market/kucoin", async (_req, res): Promise<void> => {
+  try {
+    const tickers = await fetchKucoinMarket();
+    res.json(tickers);
+  } catch (err) {
+    res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
+  }
+});
+
 /**
  * POST /api/emergency-stop
  * Nuclear option: stop ALL running bots + cancel ALL open buy orders on every exchange.
  * Does NOT delete bots — just stops them and wipes open orders.
  */
 router.post("/emergency-stop", async (req, res): Promise<void> => {
-  const results: { botsTopped: number; krakenCancelled: number; xtCancelled: number; mexcCancelled: number; asterCancelled: number; errors: string[] } = {
+  const results: { botsTopped: number; krakenCancelled: number; xtCancelled: number; mexcCancelled: number; asterCancelled: number; gateCancelled: number; kucoinCancelled: number; errors: string[] } = {
     botsTopped: 0,
     krakenCancelled: 0,
     xtCancelled: 0,
     mexcCancelled: 0,
     asterCancelled: 0,
+    gateCancelled: 0,
+    kucoinCancelled: 0,
     errors: [],
   };
 
@@ -455,6 +491,54 @@ router.post("/emergency-stop", async (req, res): Promise<void> => {
       }
     } catch (err) {
       results.errors.push(`Aster client init: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  // 6. Cancel all Gate buy orders for every configured Gate pair
+  const gatePairs = allBots
+    .filter((b) => b.config.exchange === "gate")
+    .map((b) => b.config.pair);
+  if (gatePairs.length > 0) {
+    try {
+      const gateClient = new GateClient(
+        process.env["GATE_API_KEY"] ?? "",
+        process.env["GATE_API_SECRET"] ?? ""
+      );
+      for (const pair of gatePairs) {
+        try {
+          await gateClient.cancelAllOpenBuyOrders(pair);
+          results.gateCancelled++;
+        } catch (err) {
+          results.errors.push(`Gate cancel ${pair}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    } catch (err) {
+      results.errors.push(`Gate client init: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  // 7. Cancel all KuCoin buy orders for every configured KuCoin pair
+  const kucoinPairs = allBots
+    .filter((b) => b.config.exchange === "kucoin")
+    .map((b) => b.config.pair);
+  if (kucoinPairs.length > 0) {
+    try {
+      const kucoinClient = new KucoinClient(
+        process.env["KUCOIN_API_KEY"] ?? "",
+        process.env["KUCOIN_API_SECRET"] ?? "",
+        process.env["KUCOIN_API_PASSPHRASE"] ?? "",
+        process.env["KUCOIN_API_KEY_VERSION"] === "1" ? "1" : "2"
+      );
+      for (const pair of kucoinPairs) {
+        try {
+          await kucoinClient.cancelAllOpenBuyOrders(pair);
+          results.kucoinCancelled++;
+        } catch (err) {
+          results.errors.push(`KuCoin cancel ${pair}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    } catch (err) {
+      results.errors.push(`KuCoin client init: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 

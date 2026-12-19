@@ -47,6 +47,8 @@ export const BotConfigExchange = {
   xt: 'xt',
   mexc: 'mexc',
   aster: 'aster',
+  gate: 'gate',
+  kucoin: 'kucoin',
 } as const;
 
 export interface BotConfig {
@@ -70,6 +72,8 @@ export const BotConfigInputExchange = {
   xt: 'xt',
   mexc: 'mexc',
   aster: 'aster',
+  gate: 'gate',
+  kucoin: 'kucoin',
 } as const;
 
 export interface BotConfigInput {
@@ -227,6 +231,12 @@ export interface ServerInfo {
   asterConnected: boolean;
   /** @nullable */
   asterError: string | null;
+  gateConnected: boolean;
+  /** @nullable */
+  gateError: string | null;
+  kucoinConnected: boolean;
+  /** @nullable */
+  kucoinError: string | null;
 }
 
 export interface AssetBalance {
@@ -249,6 +259,18 @@ export interface MexcAssetBalance {
 }
 
 export interface AsterAssetBalance {
+  currency: string;
+  available: string;
+  frozen: string;
+}
+
+export interface GateAssetBalance {
+  currency: string;
+  available: string;
+  frozen: string;
+}
+
+export interface KucoinAssetBalance {
   currency: string;
   available: string;
   frozen: string;
@@ -296,5 +318,7 @@ export const GetOrderBookExchange = {
   xt: 'xt',
   mexc: 'mexc',
   aster: 'aster',
+  gate: 'gate',
+  kucoin: 'kucoin',
 } as const;
 
