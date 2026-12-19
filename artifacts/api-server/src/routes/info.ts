@@ -63,7 +63,7 @@ router.get("/info", async (req, res): Promise<void> => {
     kucoinKey,
     kucoinSecret,
     kucoinPass,
-    process.env["KUCOIN_API_KEY_VERSION"] === "1" ? "1" : "2"
+    process.env["KUCOIN_API_KEY_VERSION"] === "1" ? "1" : process.env["KUCOIN_API_KEY_VERSION"] === "3" ? "3" : "2"
   );
 
   const [ipResult, krakenResult, xtResult, mexcResult, asterResult, gateResult, kucoinResult] = await Promise.allSettled([

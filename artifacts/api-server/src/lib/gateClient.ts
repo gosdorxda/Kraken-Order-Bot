@@ -4,8 +4,10 @@ import { logger } from "./logger";
 const BASE_URL = "https://api.gateio.ws/api/v4";
 
 /**
- * Gate.io Spot API v4 signing scheme:
- *   signedString = `${method}\n${pathWithQuery}\n${sha512Hex(body)}\n${timestamp}`
+ * Gate.io Spot API v4 signing scheme (per SDK resmi gateapi):
+ *   signedString = `${method}\n/api/v4${path}\n${query}\n${sha512Hex(body)}\n${timestamp}`
+ *   (5 bagian dipisah newline — query string di baris SENDIRI, tanpa "?",
+ *    dan path WAJIB menyertakan prefix /api/v4)
  *   SIGN         = hex(HMAC-SHA512(secret, signedString))
  *   headers      = KEY, SIGN, Timestamp
  * Docs: https://www.gate.io/docs/developers/apiv4/en/#authentication
@@ -76,13 +78,15 @@ export class GateClient {
     queryParams: Record<string, string> = {},
     body?: Record<string, unknown>
   ): Promise<T> {
-    const qs = Object.keys(queryParams).length
-      ? "?" + Object.entries(queryParams).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")
+    const qsNoPrefix = Object.keys(queryParams).length
+      ? Object.entries(queryParams).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")
       : "";
+    const qs = qsNoPrefix ? `?${qsNoPrefix}` : "";
     const bodyString = body != null ? JSON.stringify(body) : "";
     const timestamp = String(Math.floor(Date.now() / 1000));
     const bodyHash = createHash("sha512").update(bodyString).digest("hex");
-    const signedString = `${method}\n${path}${qs}\n${bodyHash}\n${timestamp}`;
+    // Path wajib menyertakan /api/v4, dan query string berada di baris terpisah.
+    const signedString = `${method}\n/api/v4${path}\n${qsNoPrefix}\n${bodyHash}\n${timestamp}`;
     const signature = createHmac("sha512", this.apiSecret).update(signedString).digest("hex");
 
     const resp = await fetch(`${BASE_URL}${path}${qs}`, {

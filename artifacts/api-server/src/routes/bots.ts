@@ -527,7 +527,7 @@ router.post("/emergency-stop", async (req, res): Promise<void> => {
         process.env["KUCOIN_API_KEY"] ?? "",
         process.env["KUCOIN_API_SECRET"] ?? "",
         process.env["KUCOIN_API_PASSPHRASE"] ?? "",
-        process.env["KUCOIN_API_KEY_VERSION"] === "1" ? "1" : "2"
+        process.env["KUCOIN_API_KEY_VERSION"] === "1" ? "1" : process.env["KUCOIN_API_KEY_VERSION"] === "3" ? "3" : "2"
       );
       for (const pair of kucoinPairs) {
         try {

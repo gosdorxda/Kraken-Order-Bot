@@ -36,7 +36,7 @@ export class KucoinBot {
     const apiKey      = process.env["KUCOIN_API_KEY"]        ?? "";
     const apiSecret   = process.env["KUCOIN_API_SECRET"]    ?? "";
     const passphrase  = process.env["KUCOIN_API_PASSPHRASE"] ?? "";
-    const keyVersion  = process.env["KUCOIN_API_KEY_VERSION"] === "1" ? "1" : "2";
+    const keyVersion  = process.env["KUCOIN_API_KEY_VERSION"] === "1" ? "1" : process.env["KUCOIN_API_KEY_VERSION"] === "3" ? "3" : "2";
     this.client = new KucoinClient(apiKey, apiSecret, passphrase, keyVersion);
   }
 

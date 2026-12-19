@@ -1,19 +1,17 @@
-import { createCipheriv, createHmac } from "crypto";
+import { createHmac } from "crypto";
 import { logger } from "./logger";
 
 const BASE_URL = "https://api.kucoin.com";
 
 /**
- * KuCoin Spot REST API signing scheme:
- *   stringToSign = `${timestamp}${method}${requestPath}${body}`
+ * KuCoin Spot REST API signing scheme (per SDK resmi kucoin-node-sdk):
+ *   stringToSign = `${timestampMs}${METHOD}${pathWithQuery}${body}`
  *   SIGNATURE    = base64(HMAC-SHA256(secret, stringToSign))
- *   headers      = KC-API-Key, KC-API-Signature, KC-API-Timestamp, KC-API-Passphrase
+ *   PASSPHRASE   = base64(HMAC-SHA256(secret, passphrase))   (v2/v3 key)
+ *   headers      = KC-API-Key, KC-API-Signature, KC-API-Timestamp, KC-API-Passphrase,
+ *                  KC-API-KEY-VERSION: 2|3
  *
- * API key v2 (default untuk key baru): passphrase DIENKRIPSI dulu dengan
- * AES-256-ECB memakai secret sebagai key, lalu dikirim base64 + header
- * KC-API-KEY-VERSION: 2. Key v1 memakai passphrase polos.
- * Atur lewat env KUCOIN_API_KEY_VERSION (default "2").
- * Docs: https://docs.kucoin.com
+ * Catatan: passphrase TIDAK dienkripsi AES. Secret boleh panjang berapa pun.
  */
 export interface KucoinOrderBookLevel {
   price: string;
@@ -80,27 +78,18 @@ export async function fetchKucoinSymbolPrecision(
   }
 }
 
-/** Encrypt passphrase for API key v2: AES-256-ECB with the secret as key, base64 out. */
-function encryptPassphrase(passphrase: string, secret: string): string {
-  const key = Buffer.from(secret, "utf8");
-  if (key.length !== 32) {
-    throw new Error(
-      `KuCoin: secret harus 32 byte untuk API key v2 (dapat ${key.length}). ` +
-        `Set KUCOIN_API_KEY_VERSION=1 jika memakai API key v1.`
-    );
-  }
-  const cipher = createCipheriv("aes-256-ecb", key, null);
-  const encrypted = Buffer.concat([cipher.update(passphrase, "utf8"), cipher.final()]);
-  return encrypted.toString("base64");
+/** base64(HMAC-SHA256(secret, text)) — dipakai untuk signature MAUPUN passphrase. */
+function hmacBase64(text: string, secret: string): string {
+  return createHmac("sha256", secret).update(text).digest("base64");
 }
 
 export class KucoinClient {
   private apiKey: string;
   private apiSecret: string;
   private apiPassphrase: string;
-  private keyVersion: "1" | "2";
+  private keyVersion: "1" | "2" | "3";
 
-  constructor(apiKey: string, apiSecret: string, apiPassphrase: string, keyVersion: "1" | "2" = "2") {
+  constructor(apiKey: string, apiSecret: string, apiPassphrase: string, keyVersion: "1" | "2" | "3" = "2") {
     this.apiKey = apiKey;
     this.apiSecret = apiSecret;
     this.apiPassphrase = apiPassphrase;
@@ -111,10 +100,11 @@ export class KucoinClient {
     return Boolean(this.apiKey && this.apiSecret && this.apiPassphrase);
   }
 
-  private getEncryptedPassphrase(): string {
-    return this.keyVersion === "2"
-      ? encryptPassphrase(this.apiPassphrase, this.apiSecret)
-      : this.apiPassphrase;
+  /** v1 key: passphrase polos. v2/v3: HMAC-SHA256(secret, passphrase). */
+  private getPassphraseHeader(): string {
+    return this.keyVersion === "1"
+      ? this.apiPassphrase
+      : hmacBase64(this.apiPassphrase, this.apiSecret);
   }
 
   private async request<T>(
@@ -129,16 +119,19 @@ export class KucoinClient {
     const bodyString = body != null ? JSON.stringify(body) : "";
     const timestamp = String(Date.now());
     const stringToSign = `${timestamp}${method}${path}${qs}${bodyString}`;
-    const signature = createHmac("sha256", this.apiSecret).update(stringToSign).digest("base64");
+    const signature = hmacBase64(stringToSign, this.apiSecret);
 
     const headers: Record<string, string> = {
       "KC-API-Key": this.apiKey,
-      "KC-API-Signature": signature,
-      "KC-API-Timestamp": timestamp,
-      "KC-API-Passphrase": this.getEncryptedPassphrase(),
+      // SDK resmi (node & python) memakai "KC-API-SIGN"; beberapa docs menulis
+      // "KC-API-SIGNATURE". Kirim keduanya dengan nilai sama agar aman.
+      "KC-API-SIGN": signature,
+      "KC-API-SIGNATURE": signature,
+      "KC-API-TIMESTAMP": timestamp,
+      "KC-API-PASSPHRASE": this.getPassphraseHeader(),
       "Content-Type": "application/json",
     };
-    if (this.keyVersion === "2") headers["KC-API-KEY-VERSION"] = "2";
+    if (this.keyVersion !== "1") headers["KC-API-KEY-VERSION"] = this.keyVersion;
 
     const resp = await fetch(`${BASE_URL}${path}${qs}`, {
       method,

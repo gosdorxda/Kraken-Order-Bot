@@ -7,11 +7,13 @@ description: Signing schemes, pair formats, and endpoint quirks for Gate.io Spot
 
 - Base URL: `https://api.gateio.ws/api/v4`
 - Pair format: **`BTC_USDT`** (underscore)
-- Signing (HMAC-**SHA512**):
+- Signing (HMAC-**SHA512**) — 5 baris dipisah `\n`:
   ```
-  signedString = `${method}\n${path+query}\n${sha512hex(body)}\n${timestampSec}`
-  headers      = KEY, SIGN (hex HMAC-SHA512), Timestamp (seconds)
+  signedString = `${method}\n/api/v4${path}\n${query}\n${sha512hex(body)}\n${timestampSec}`
   ```
+  **Path WAJIB menyertakan `/api/v4`** dan **query string di baris sendiri tanpa `?`**.
+  Melanggar salah satunya → `INVALID_SIGNATURE: Signature mismatch`.
+  headers = `KEY`, `SIGN` (hex HMAC-SHA512), `Timestamp` (detik).
 - Endpoints: depth `GET /spot/order_book?currency_pair=BTC_USDT&limit=N` → `{bids:[["p","q"]], asks:[...]}`;
   precision `GET /spot/currency_pairs/BTC_USDT` (`precision` = price dp, `amount_precision`);
   place `POST /spot/orders {currency_pair, side:"buy", type:"limit", account:"spot", price, amount}` → `{id}`;
@@ -27,12 +29,16 @@ description: Signing schemes, pair formats, and endpoint quirks for Gate.io Spot
 - Pair format: **`BTC-USDT`** (hyphen)
 - Signing (HMAC-SHA256 → base64) + **passphrase**:
   ```
-  stringToSign = `${timestampMs}${method}${path+query}${body}`
-  headers = KC-API-Key, KC-API-Signature, KC-API-Timestamp, KC-API-Passphrase
+  stringToSign = `${timestampMs}${METHOD}${path+query}${body}`
+  KC-API-SIGN        = base64(HMAC-SHA256(secret, stringToSign))
+  KC-API-PASSPHRASE  = base64(HMAC-SHA256(secret, passphrase))   ← v2/v3
+                        passphrase polos                            ← v1
   ```
-  API key **v2** (default for new keys): passphrase must be **AES-256-ECB encrypted with the
-  secret as key** (secret must be 32 bytes), sent base64 + header `KC-API-KEY-VERSION: 2`.
-  Key v1 uses the plain passphrase. Env: `KUCOIN_API_KEY_VERSION` = `1|2`.
+  **Passphrase BUKAN AES** (kesalahan awal; membuat error "secret harus 32 byte").
+  Secret boleh panjang berapa pun (mis. 36 karakter).
+  Header signature yang dipakai SDK resmi (node & python) = `KC-API-SIGN`; kita juga
+  mengirim `KC-API-SIGNATURE` dengan nilai sama. Tambah `KC-API-KEY-VERSION: 2|3`.
+  **API key buatan baru di KuCoin = v3** → set `KUCOIN_API_KEY_VERSION=3`.
 - Endpoints: depth `GET /api/v1/market/orderbook/level2_20?symbol=BTC-USDT`
   (plain `level2` **404s**; `level2_20`/`level2_100` work);
   precision `GET /api/v1/symbols` → exact match by `symbol` (`priceIncrement`, `baseIncrement`);
@@ -40,8 +46,15 @@ description: Signing schemes, pair formats, and endpoint quirks for Gate.io Spot
   status `GET /api/v1/orders/{id}` (`isActive`, `cancelExist`, `dealSize`);
   cancel `DELETE /api/v1/orders/{id}`; open orders `GET /api/v1/orders?status=active&symbol=`;
   balance `GET /api/v1/accounts` → filter `type === "trade"` (`currency`, `available`, `holds`).
-- Response envelope `{code: 200000, data}`; `changeRate` in allTickers is a **ratio** (×100 for %).
+- Response envelope `{code: "200000", data}` — **`code` adalah STRING**, bandingkan dengan `String(code)`.
+  `changeRate` di allTickers adalah rasio (×100 untuk %).
 - Min funds ≈ **0.1 USDT**.
+
+## Verifikasi signing (tanpa kredensial)
+
+`scripts/verify-sign.ts` pernah dipakai untuk cross-check: stub `fetch`, capture header,
+bandingkan dengan formula SDK resmi — KuCoin (sig + passphrase) dan Gate (dengan/tanpa query)
+semua cocok.
 
 ## Bot files
 
