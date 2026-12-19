@@ -158,15 +158,6 @@ function timeAgo(iso: string | null): string | null {
   return `${d}h lalu`;
 }
 
-const EXCHANGE_STYLE: Record<string, { label: string; bg: string }> = {
-  kraken:    { label: "K",  bg: "color-mix(in srgb, #7c3aed 80%, #4f46e5)" },
-  xt:        { label: "XT", bg: "color-mix(in srgb, #0ea5e9 85%, #0284c7)" },
-  mexc:      { label: "MX", bg: "color-mix(in srgb, #0f766e 85%, #115e59)" },
-  aster:     { label: "AS", bg: "color-mix(in srgb, #7c2d12 85%, #9a3412)" },
-  gate:      { label: "GT", bg: "color-mix(in srgb, #1554b8 85%, #0f3d8c)" },
-  kucoin:    { label: "KC", bg: "color-mix(in srgb, #1b8a5a 85%, #116640)" },
-};
-
 function isHoldingAtMax(bot: BotInstance): boolean {
   return (
     bot.status.running &&
@@ -756,7 +747,6 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
     ? "border-orange-700/50 bg-orange-950/10"
     : "border-border bg-card";
 
-  const exchangeStyle = EXCHANGE_STYLE[config.exchange ?? "kraken"] ?? EXCHANGE_STYLE["kraken"]!;
   const lastActivity = timeAgo(status.lastActionAt);
 
   const lockedUsd = (() => {
@@ -772,12 +762,7 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
       {/* Card header: pair + exchange + dot + icon actions */}
       <div className="flex items-start justify-between px-4 pt-4 pb-2 gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className="w-7 h-7 rounded-md flex items-center justify-center shrink-0 font-black text-[11px] text-white"
-            style={{ background: exchangeStyle.bg }}
-          >
-            {exchangeStyle.label}
-          </div>
+          <ExchangeIcon exchange={config.exchange ?? "kraken"} size={28} />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <span className="font-mono font-extrabold text-base tracking-tight truncate">{id}</span>
@@ -809,8 +794,12 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
         <PositionChip bot={bot} />
       </div>
 
-      {/* Stats grid */}
-      <div className="mx-4 mb-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg bg-muted/30 border border-border/40 px-3 py-3">
+      {/* Stats grid — klik untuk buka/tutup log */}
+      <div
+        className="mx-4 mb-3 grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg bg-muted/30 border border-border/40 px-3 py-3 cursor-pointer hover:bg-muted/50 transition-colors"
+        onClick={() => togglePanel("logs")}
+        title="Klik untuk buka activity log"
+      >
         <div>
           <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Order</p>
           <p className="font-mono text-sm font-bold text-primary leading-tight">{status.currentOrderPrice ?? "—"}</p>
@@ -1371,9 +1360,9 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Filter + Search bar */}
+      {/* Toolbar: search + status (dengan jumlah) + pilihan exchange */}
       {(bots?.length ?? 0) > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 p-2 rounded-lg border border-border bg-card/60">
           {/* Search */}
           <div className="relative flex-1 min-w-[160px] max-w-xs">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
@@ -1391,42 +1380,49 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* Status filter */}
-          {(["all", "running", "stopped"] as const).map((v) => (
-            <button
-              key={v}
-              onClick={() => setStatusFilter(v)}
-              className={`h-8 px-3 rounded-md text-xs font-medium border transition-colors ${
-                statusFilter === v
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "border-border text-muted-foreground hover:text-foreground hover:bg-secondary"
-              }`}
-            >
-              {v === "all" ? "Semua" : v === "running" ? "Running" : "Stopped"}
-            </button>
-          ))}
+          {/* Status filter — segmented, dengan jumlah */}
+          <div className="flex items-center rounded-md border border-border overflow-hidden">
+            {([
+              ["all", "Semua", bots?.length ?? 0],
+              ["running", "Running", runningCount],
+              ["stopped", "Stopped", (bots?.length ?? 0) - runningCount],
+            ] as const).map(([v, label, count]) => (
+              <button
+                key={v}
+                onClick={() => setStatusFilter(v)}
+                className={`h-8 px-3 text-xs font-medium transition-colors border-r border-border last:border-r-0 ${
+                  statusFilter === v
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                }`}
+              >
+                {label}
+                <span className={`ml-1.5 tabular-nums ${statusFilter === v ? "opacity-80" : "opacity-60"}`}>{count}</span>
+              </button>
+            ))}
+          </div>
 
-          {/* Exchange filter */}
-          <div className="w-px h-5 bg-border/60 hidden sm:block" />
-          {(["all", "kraken", "xt", "mexc", "aster", "gate", "kucoin"] as const).map((v) => (
-            <button
-              key={v}
-              onClick={() => setExchangeFilter(v)}
-              className={`h-8 px-3 rounded-md text-xs font-medium border transition-colors ${
-                exchangeFilter === v
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "border-border text-muted-foreground hover:text-foreground hover:bg-secondary"
-              }`}
-            >
-              {v === "all" ? "Exchange" : v === "kraken" ? "Kraken" : v === "xt" ? "XT" : v === "mexc" ? "MEXC" : v === "aster" ? "Aster" : v === "gate" ? "Gate" : "KuCoin"}
-            </button>
-          ))}
+          {/* Exchange filter — dropdown (6 exchange terlalu panjang jadi tombol) */}
+          <select
+            value={exchangeFilter}
+            onChange={(e) => setExchangeFilter(e.target.value as typeof exchangeFilter)}
+            className="h-8 px-2 pr-7 rounded-md border border-border bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+            title="Filter exchange"
+          >
+            <option value="all">Semua exchange</option>
+            <option value="kraken">Kraken</option>
+            <option value="xt">XT.com</option>
+            <option value="mexc">MEXC</option>
+            <option value="aster">AsterDex</option>
+            <option value="gate">Gate.io</option>
+            <option value="kucoin">KuCoin</option>
+          </select>
 
-          {/* Clear */}
+          {/* Reset */}
           {hasFilter && (
             <button
               onClick={() => { setSearch(""); setStatusFilter("all"); setExchangeFilter("all"); }}
-              className="h-8 px-2 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-secondary border border-transparent transition-colors flex items-center gap-1"
+              className="h-8 px-2 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-secondary flex items-center gap-1"
             >
               <X className="w-3 h-3" /> Reset
             </button>
