@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -104,9 +104,9 @@ const DEFAULT_VALUES: ConfigForm = {
   exchange: "kraken",
   pair: "",
   orderSize: "0.001",
-  maxBidPrice: "100000",
+  maxBidPrice: "",      // dikosongkan — akan diisi otomatis dari top bid live
   tickSize: "0.1",
-  checkIntervalMs: 3000,
+  checkIntervalMs: 6000,
   oneShotMode: false,
   holdAtMax: false,
   maxConsecutiveErrors: 5,
@@ -188,7 +188,7 @@ function PositionChip({ bot }: { bot: BotInstance }) {
 
 // --- Live market reference ----------------------------------------------------
 
-function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax }: { pair: string; exchange: "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin"; tickSize: string; maxBidPrice: string; holdAtMax?: boolean }) {
+function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax, onTopBid }: { pair: string; exchange: "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin"; tickSize: string; maxBidPrice: string; holdAtMax?: boolean; onTopBid?: (rawTopBid: string) => void }) {
   const { data: book, isLoading } = useGetOrderBook(
     { pair, exchange },
     { query: { refetchInterval: 2000, enabled: pair.length > 0, queryKey: getGetOrderBookQueryKey({ pair, exchange }) } }
@@ -197,6 +197,15 @@ function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax }: { pair:
   const topBid = book?.bids[0]?.price ?? null;
   const topAsk = book?.asks[0]?.price ?? null;
   const target = calcTarget(topBid, tickSize);
+  // Beri tahu pemanggil setiap kali top bid baru tersedia (string mentah dari
+  // exchange, presisinya utuh). Pemanggil memutuskan kapan memakainya.
+  const lastSentBid = useRef<string | null>(null);
+  useEffect(() => {
+    if (topBid && topBid !== lastSentBid.current && onTopBid) {
+      lastSentBid.current = topBid;
+      onTopBid(topBid);
+    }
+  }, [topBid, onTopBid]);
   const exceedsMax = target != null && parseFloat(target) > parseFloat(maxBidPrice);
   // Max bid berada DI BAWAH harga pasar -> bot tidak akan pernah bisa pasang order
   const maxNum = parseFloat(maxBidPrice);
@@ -208,25 +217,40 @@ function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax }: { pair:
   if (!book) return null;
 
   return (
-    <div className={`rounded-lg border p-3 text-xs space-y-2 mt-1 ${exceedsMax ? "border-red-700/50 bg-red-950/20" : "border-border bg-muted/30"}`}>
-      <div className="flex items-center gap-1 text-muted-foreground font-medium uppercase tracking-wider text-[11px]">
-        <ArrowUpDown className="w-3 h-3" /> Live Market — {pair}
+    <div className={`rounded-lg border overflow-hidden mt-1 ${exceedsMax ? "border-red-700/50" : "border-border"}`}>
+      {/* Header */}
+      <div className={`flex items-center gap-2 px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground ${exceedsMax ? "bg-red-950/30" : "bg-muted/60"}`}>
+        <ArrowUpDown className="w-3.5 h-3.5" /> Live Market — {pair}
         {belowMarket && (
           <span className="ml-auto px-1.5 py-0.5 rounded bg-red-500/15 border border-red-500/40 text-red-400 normal-case tracking-normal font-semibold">
             Max bid di bawah pasar
           </span>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-2">
-        <div><p className="text-muted-foreground text-[11px]">Top Bid</p><p className="font-mono font-semibold text-emerald-400">{topBid ?? "—"}</p></div>
-        <div><p className="text-muted-foreground text-[11px]">Top Ask</p><p className="font-mono font-semibold text-red-400">{topAsk ?? "—"}</p></div>
-        <div>
-          <p className={`text-[11px] ${exceedsMax ? "text-red-400" : "text-primary"}`}>Target Kita</p>
-          <p className={`font-mono font-semibold ${exceedsMax ? "text-red-400" : "text-primary"}`}>{target ?? "—"}</p>
+
+      {/* 3 segmen rata tengah */}
+      <div className="grid grid-cols-3 divide-x divide-border">
+        <div className="px-2 py-3 text-center">
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">Top Bid</p>
+          <p className="mt-1 font-mono text-base sm:text-lg font-semibold text-emerald-400 tabular-nums break-all">{topBid ?? "—"}</p>
+        </div>
+        <div className="px-2 py-3 text-center">
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">Top Ask</p>
+          <p className="mt-1 font-mono text-base sm:text-lg font-semibold text-red-400 tabular-nums break-all">{topAsk ?? "—"}</p>
+        </div>
+        <div className={`px-2 py-3 text-center ${exceedsMax ? "bg-red-950/20" : ""}`}>
+          <p className={`text-[11px] uppercase tracking-wider font-medium ${exceedsMax ? "text-red-400" : "text-primary"}`}>Target Kita</p>
+          <p className={`mt-1 font-mono text-base sm:text-lg font-semibold tabular-nums break-all ${exceedsMax ? "text-red-400" : "text-primary"}`}>{target ?? "—"}</p>
         </div>
       </div>
+
+      {/* Footer info */}
+      <div className="px-3 py-1.5 border-t border-border/60 text-[11px] text-muted-foreground flex items-center justify-between gap-2">
+        <span>Tick <span className="font-mono text-foreground">{tickSize}</span></span>
+        <span>Max <span className="font-mono text-foreground">{maxBidPrice}</span></span>
+      </div>
       {exceedsMax && (
-        <p className="flex items-center gap-1 text-red-400 text-[11px]">
+        <p className="flex items-center gap-1 px-3 py-2 text-red-400 text-[11px] bg-red-950/20 border-t border-red-700/30">
           <AlertTriangle className="w-3 h-3 shrink-0" />
           {holdAtMax
             ? "Target melebihi Max Bid — bot akan hold order di harga maks"
@@ -318,6 +342,26 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
       ? parseFloat(watchOrderSize) * parseFloat(watchMax)
       : null;
 
+  // Auto-isi Max Bid Price dari top bid live. Hanya untuk bot BARU, dan hanya
+  // sampai user menyentuh field itu manual. String dari exchange dipakai apa
+  // adanya sehingga presisinya (mis. 0.00001234) utuh.
+  // Catatan: jangan pakai formState.dirtyFields — field yang di-set via setValue
+  // (tanpa shouldDirty) bisa ikut terdeteksi "dirty" saat field lain berubah.
+  const [maxBidTouched, setMaxBidTouched] = useState(false);
+  // Reset setiap kali dialog dibuka / target edit berganti — BotDialog selalu
+  // ter-mount, jadi state tidak otomatis bersih antar sesi.
+  useEffect(() => {
+    setMaxBidTouched(false);
+  }, [open, editBot]);
+  const handleAutoFillMaxBid = useCallback(
+    (rawTopBid: string) => {
+      if (isEdit || maxBidTouched) return;
+      if (form.getValues("maxBidPrice") === rawTopBid) return;
+      form.setValue("maxBidPrice", rawTopBid, { shouldValidate: true });
+    },
+    [isEdit, maxBidTouched, form]
+  );
+
   const onSubmit = (values: ConfigForm) => {
     const payload = { ...values };
     if (isEdit) {
@@ -377,7 +421,14 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
             )} />
 
             {/* Live market reference — langsung di bawah pilihan exchange */}
-            <MarketRef pair={watchPair} exchange={watchExchange} tickSize={watchTick} maxBidPrice={watchMax} holdAtMax={form.watch("holdAtMax")} />
+            <MarketRef
+              pair={watchPair}
+              exchange={watchExchange}
+              tickSize={watchTick}
+              maxBidPrice={watchMax}
+              holdAtMax={form.watch("holdAtMax")}
+              onTopBid={handleAutoFillMaxBid}
+            />
 
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="pair" render={({ field }) => (
@@ -392,33 +443,51 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
               <FormField control={form.control} name="maxBidPrice" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Max Bid Price</FormLabel>
-                  <FormControl><Input placeholder="100000" className="font-mono" {...field} /></FormControl>
-                  <FormDescription className="text-[11px]">Bot pause jika terlampaui</FormDescription>
+                  <FormControl>
+                    <Input
+                      placeholder="otomatis dari top bid"
+                      className={`font-mono ${!isEdit && !maxBidTouched && field.value ? "border-emerald-500/50" : ""}`}
+                      {...field}
+                      onChange={(e) => { setMaxBidTouched(true); field.onChange(e); }}
+                    />
+                  </FormControl>
+                  <FormDescription className="text-[11px]">
+                    {isEdit || maxBidTouched
+                      ? "Bot pause jika terlampaui"
+                      : "Terisi otomatis dari top bid — ketik untuk ubah manual"}
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )} />
 
               <FormField control={form.control} name="tickSize" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center justify-between">
-                    <span>Tick Size</span>
+                  <FormLabel>Tick Size</FormLabel>
+                  <div className="flex">
+                    <FormControl>
+                      <Input
+                        placeholder="0.1"
+                        className={`font-mono ${supportsPrecision ? "rounded-r-none" : ""}`}
+                        {...field}
+                      />
+                    </FormControl>
                     {supportsPrecision && (
                       <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        className="h-6 px-2 text-[11px] gap-1"
+                        className="rounded-l-none border-l-0 px-3 gap-1 shrink-0"
                         onClick={autoFillTickSize}
                         disabled={fillingTick || isPending}
+                        title="Ambil tick size dari exchange"
                       >
                         {fillingTick ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
                         Auto
                       </Button>
                     )}
-                  </FormLabel>
-                  <FormControl><Input placeholder="0.1" className="font-mono" {...field} /></FormControl>
+                  </div>
                   <FormDescription className="text-[11px]">
-                    {supportsPrecision ? "Kenaikan per outbid · klik Auto untuk ambil dari exchange" : "Kenaikan per outbid"}
+                    {supportsPrecision ? "Kenaikan per outbid · Auto ambil dari exchange" : "Kenaikan per outbid"}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -427,7 +496,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
               <FormField control={form.control} name="checkIntervalMs" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Interval (ms)</FormLabel>
-                  <FormControl><Input type="number" placeholder="3000" className="font-mono" {...field} /></FormControl>
+                  <FormControl><Input type="number" placeholder="6000" className="font-mono" {...field} /></FormControl>
                   <FormDescription className="text-[11px]">Min 500ms</FormDescription>
                   <FormMessage />
                 </FormItem>
