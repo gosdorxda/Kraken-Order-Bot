@@ -54,9 +54,9 @@ import { getToken } from "@/lib/auth";
 import {
   Play, Square, Plus, Trash2, Settings2, AlertCircle, CheckCircle2, Info,
   Loader2, TrendingUp, ArrowUpDown, AlertTriangle, ChevronDown, ChevronUp,
-  ShieldAlert, OctagonX, Search, X, Wand2,
+  ShieldAlert, OctagonX, Search, X, Wand2, LayoutGrid, List as ListIcon,
 } from "lucide-react";
-import { useEnabledExchanges, type ExchangeId } from "@/lib/preferences";
+import { useEnabledExchanges, useBotLayout, type ExchangeId } from "@/lib/preferences";
 import { touchBot, getTouchOrder } from "@/lib/botOrder";
 import {
   AlertDialog,
@@ -175,23 +175,15 @@ function PositionChip({ bot }: { bot: BotInstance }) {
   const cb = bot.status.circuitBreakerTripped;
   const { running, topBidOwner } = bot.status;
 
-  const base = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold border";
-  if (cb)               return <span className={`${base} bg-red-500/15 border-red-500/40 text-red-400`}>🔌 Circuit Breaker</span>;
-  if (!running)         return <span className={`${base} bg-muted/60 border-border text-muted-foreground`}>? Stopped</span>;
-  if (paused)           return <span className={`${base} bg-orange-500/15 border-orange-500/40 text-orange-400`}>? Batas Maks</span>;
-  if (holding)          return <span className={`${base} bg-blue-500/15 border-blue-500/40 text-blue-400`}>📌 Hold at Max</span>;
-  if (topBidOwner === "bot")   return <span className={`${base} bg-emerald-500/15 border-emerald-500/40 text-emerald-400`}>🏆 At Top</span>;
-  if (topBidOwner === "other") return <span className={`${base} bg-amber-500/15 border-amber-500/40 text-amber-400`}>⚠️ Outbid</span>;
-  return <span className={`${base} bg-blue-500/15 border-blue-500/40 text-blue-400`}>? No Order</span>;
-}
-
-function RunningDot({ running }: { running: boolean }) {
-  return (
-    <span className="relative flex h-2 w-2 shrink-0">
-      {running && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />}
-      <span className={`relative inline-flex rounded-full h-2 w-2 ${running ? "bg-emerald-500" : "bg-muted-foreground/40"}`} />
-    </span>
-  );
+  // Ringkas & agak kotak — dipakai sejajar nama pair di header kartu.
+  const base = "inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-semibold border leading-none whitespace-nowrap shrink-0";
+  if (cb)                       return <span className={`${base} bg-red-500/15 border-red-500/40 text-red-400`} title="Circuit breaker aktif">CB</span>;
+  if (!running)                 return <span className={`${base} bg-muted/60 border-border text-muted-foreground`}>Stopped</span>;
+  if (paused)                   return <span className={`${base} bg-orange-500/15 border-orange-500/40 text-orange-400`} title="Target melebihi max bid — bot pause">Batas Maks</span>;
+  if (holding)                  return <span className={`${base} bg-blue-500/15 border-blue-500/40 text-blue-400`} title="Order ditahan di harga maksimum">Hold at Max</span>;
+  if (topBidOwner === "bot")    return <span className={`${base} bg-emerald-500/15 border-emerald-500/40 text-emerald-400`}>At Top</span>;
+  if (topBidOwner === "other")  return <span className={`${base} bg-amber-500/15 border-amber-500/40 text-amber-400`}>Outbid</span>;
+  return <span className={`${base} bg-blue-500/15 border-blue-500/40 text-blue-400`}>No Order</span>;
 }
 
 // --- Live market reference ----------------------------------------------------
@@ -614,7 +606,7 @@ function BotLogList({ botId }: { botId: string }) {
 
 // --- Total belanja dari fill history -------------------------------------------
 
-function BotSpentTotal({ botId }: { botId: string }) {
+function BotSpentTotal({ botId, variant = "block" }: { botId: string; variant?: "block" | "inline" }) {
   const { data: fills } = useGetBotFills(
     botId,
     { limit: 200 },
@@ -623,14 +615,29 @@ function BotSpentTotal({ botId }: { botId: string }) {
   if (!fills?.length) return null;
   const total = fills.reduce((acc, f) => acc + (parseFloat(f.price) || 0) * (parseFloat(f.volume) || 0), 0);
   const qty = fills.reduce((acc, f) => acc + (parseFloat(f.volume) || 0), 0);
+  const totalLabel = total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // Ringkas satu baris — dipakai sejajar samping badge status.
+  if (variant === "inline") {
+    return (
+      <span
+        className="inline-flex items-center gap-1 text-[11px] text-muted-foreground whitespace-nowrap"
+        title={`${qty.toLocaleString("en-US", { maximumFractionDigits: 6 })} terbeli dalam ${fills.length} fill`}
+      >
+        terbeli
+        <span className="font-mono font-semibold text-emerald-400/90 tabular-nums">${totalLabel}</span>
+        <span className="text-muted-foreground/70">· {fills.length}×</span>
+      </span>
+    );
+  }
+
   return (
     <div className="col-span-2 border-t border-border/30 pt-2 mt-0.5 flex items-center justify-between">
       <p className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
         Terbeli ({fills.length} fill)
       </p>
       <p className="font-mono text-sm font-semibold text-emerald-400/90 tabular-nums">
-        {qty.toLocaleString("en-US", { maximumFractionDigits: 6 })} · ≈ $
-        {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+        {qty.toLocaleString("en-US", { maximumFractionDigits: 6 })} · ≈ ${totalLabel}
       </p>
     </div>
   );
@@ -763,14 +770,23 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
       <div className="flex items-start justify-between px-4 pt-4 pb-2 gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <ExchangeIcon exchange={config.exchange ?? "kraken"} size={28} />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
+            {/* Baris 1: nama pair + badge status */}
             <div className="flex items-center gap-1.5">
-              <span className="font-mono font-extrabold text-base tracking-tight truncate">{id}</span>
-              <RunningDot running={status.running} />
+              <span className="font-mono font-extrabold text-base tracking-tight truncate" title={id}>{baseAssetOf(id)}</span>
+              {quoteAssetOf(id) && (
+                <span className="text-[11px] text-muted-foreground font-mono shrink-0">/{quoteAssetOf(id)}</span>
+              )}
+              <PositionChip bot={bot} />
             </div>
-            {lastActivity && (
-              <p className="text-[11px] text-muted-foreground leading-none mt-0.5">Aktivitas {lastActivity}</p>
-            )}
+            {/* Baris 2: tinggi selalu sama (min-h) supaya nama pair tidak "jedug"
+                saat teks aktivitas muncul / hilang. Info terbeli di kanan. */}
+            <div className="flex items-center justify-between gap-2 mt-0.5 min-h-[14px]">
+              <p className="text-[11px] text-muted-foreground leading-none truncate">
+                {lastActivity ? `Aktivitas ${lastActivity}` : "\u00A0"}
+              </p>
+              <BotSpentTotal botId={id} variant="inline" />
+            </div>
           </div>
         </div>
         <div className="flex items-center gap-0.5 shrink-0">
@@ -787,11 +803,6 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
             {deleteBot.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
           </button>
         </div>
-      </div>
-
-      {/* Status chip */}
-      <div className="px-4 pb-3">
-        <PositionChip bot={bot} />
       </div>
 
       {/* Stats grid — klik untuk buka/tutup log */}
@@ -819,7 +830,6 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
           <p className="font-mono text-sm font-semibold text-amber-400/80 leading-tight">{lockedUsd != null ? `~${lockedUsd}` : "—"}</p>
         </div>
         <BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} />
-        <BotSpentTotal botId={id} />
       </div>
 
       {/* Last action */}
@@ -923,6 +933,20 @@ function ExchangeIcon({ exchange, size = 20 }: { exchange: string; size?: number
   );
 }
 
+/** Symbol dasar dari pair: PEPECOIN_USDT → PEPECOIN, BTC-USDT → BTC, XXBTZUSD → XBT. */
+function baseAssetOf(pair: string): string {
+  let s = pair.replace(/(ZUSD|USDT|USD)$/i, "").replace(/[_-]$/, "");
+  // Kraken: "XXBT" → "XBT", "XETH" → "ETH" (hanya kalau bentuknya X + 3 huruf)
+  if (/^X[A-Z]{3}$/.test(s)) s = s.slice(1);
+  return s.toUpperCase();
+}
+
+/** Quote asset dari pair (USDT/USD), untuk label kecil di samping symbol. */
+function quoteAssetOf(pair: string): string {
+  const m = pair.match(/(ZUSD|USDT|USD)$/i);
+  return m ? m[1].toUpperCase().replace(/^Z/, "") : "";
+}
+
 function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) => void }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -951,7 +975,12 @@ function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) 
     });
   };
 
+  const symbol = baseAssetOf(id);
+  const quote = quoteAssetOf(id);
+  const cb = status.circuitBreakerTripped;
+  const paused = isPausedAtMax(bot);
   const lastActivity = timeAgo(status.lastActionAt);
+  const lastActionLine = status.lastAction ?? (lastActivity ? `Aktivitas ${lastActivity}` : "—");
   const lockedUsd = (() => {
     if (!status.running || status.currentOrderPrice == null) return null;
     const price = parseFloat(status.currentOrderPrice);
@@ -960,87 +989,131 @@ function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) 
     return price * size;
   })();
 
+  // Aksen baris: running = hijau, paused = amber, circuit breaker = merah
+  const accent = cb
+    ? "border-l-2 border-l-red-500/80 bg-red-500/[0.05]"
+    : status.running && paused
+      ? "border-l-2 border-l-amber-500/80 bg-amber-500/[0.04]"
+      : status.running
+        ? "border-l-2 border-l-emerald-500/80 bg-emerald-500/[0.05]"
+        : "border-l-2 border-l-transparent";
+
   const iconBtn = "h-7 w-7 flex items-center justify-center rounded-md transition-colors";
 
+  const actions = (
+    <>
+      {status.running ? (
+        <button onClick={handleStop} disabled={isBusy} className={`${iconBtn} text-red-400 hover:bg-red-500/10`} title="Stop bot">
+          {stopBot.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5 fill-current" />}
+        </button>
+      ) : (
+        <button onClick={handleStart} disabled={isBusy} className={`${iconBtn} text-emerald-400 hover:bg-emerald-500/10`} title="Start bot">
+          {startBot.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+        </button>
+      )}
+      <button onClick={() => setPanel((p) => (p === "fills" ? null : "fills"))} className={`${iconBtn} ${panel === "fills" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`} title="Fill history">
+        <CheckCircle2 className="w-3.5 h-3.5" />
+      </button>
+      <button onClick={() => setPanel((p) => (p === "logs" ? null : "logs"))} className={`${iconBtn} ${panel === "logs" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`} title="Activity log">
+        {panel === "logs" ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+      </button>
+      <button onClick={() => onEdit(bot)} disabled={status.running || isBusy} className={`${iconBtn} text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed`} title="Edit config">
+        <Settings2 className="w-3.5 h-3.5" />
+      </button>
+      <button onClick={handleDelete} disabled={isBusy} className={`${iconBtn} text-muted-foreground hover:text-red-400 hover:bg-red-500/10 disabled:opacity-40`} title="Hapus bot">
+        {deleteBot.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+      </button>
+    </>
+  );
+  const orderCell = (
+    <div className="font-mono text-xs min-w-0">
+      <span className="text-foreground font-semibold">{status.currentOrderPrice ?? "—"}</span>
+      {status.currentOrderPrice && (
+        <span className="text-muted-foreground"> × {status.currentOrderVolume ?? config.orderSize}</span>
+      )}
+      {lockedUsd != null && (
+        <span className="block text-[11px] text-muted-foreground tabular-nums">≈ ${lockedUsd.toFixed(2)}</span>
+      )}
+    </div>
+  );
+  const bidCell = (
+    <div className="font-mono text-xs min-w-0">
+      <span className="text-emerald-400">{status.topBidPrice ?? "—"}</span>
+      <span className="block text-[11px] text-muted-foreground">max {config.maxBidPrice}</span>
+    </div>
+  );
+  const volCell = (
+    <div className="font-mono text-xs text-muted-foreground tabular-nums min-w-0">
+      <span className="block text-[11px] uppercase tracking-wider sm:hidden">Vol 24h</span>
+      <BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} compact />
+    </div>
+  );
+
   return (
-    <div className="border-b border-border/60 last:border-b-0">
-      <div
-        className="grid grid-cols-12 items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-secondary/30 transition-colors"
-        onClick={() => setPanel((p) => (p === null ? "logs" : null))}
-      >
-        {/* Pair + exchange */}
-        <div className="col-span-6 sm:col-span-3 min-w-0">
+    <div className={`border-b border-border/60 last:border-b-0 ${accent}`}>
+      <div className={`px-4 py-2.5 hidden sm:grid ${LIST_GRID} sm:items-center sm:gap-4`}>
+        {/* Desktop: satu baris penuh */}
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <ExchangeIcon exchange={config.exchange ?? "kraken"} size={20} />
-            <span className="font-mono font-bold text-sm truncate">{id}</span>
+            <ExchangeIcon exchange={config.exchange ?? "kraken"} size={22} />
+            <button
+              type="button"
+              onClick={() => setPanel((p) => (p === "logs" ? null : "logs"))}
+              className="flex items-center gap-1 min-w-0 text-left"
+              title={`${id} — klik untuk buka/tutup activity log`}
+            >
+              <span className="font-mono font-bold text-sm truncate">{symbol}</span>
+              {quote && <span className="text-[11px] text-muted-foreground font-mono shrink-0">/{quote}</span>}
+            </button>
           </div>
-          <p className="text-[11px] text-muted-foreground truncate mt-0.5 pl-7">
-            {status.lastAction ?? (lastActivity ? `Aktivitas ${lastActivity}` : "—")}
-          </p>
+          <p className="text-[11px] text-muted-foreground truncate mt-0.5 pl-[30px]">{lastActionLine}</p>
         </div>
 
-        {/* Status */}
-        <div className="col-span-6 sm:col-span-2">
+        {/* Status + info terbeli (sejajar) */}
+        <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
           <StatusDot bot={bot} />
+          <BotSpentTotal botId={id} variant="inline" />
         </div>
 
-        {/* Order */}
-        <div className="col-span-4 sm:col-span-2 font-mono text-xs">
-          <span className="text-foreground font-semibold">{status.currentOrderPrice ?? "—"}</span>
-          {status.currentOrderPrice && (
-            <span className="text-muted-foreground"> × {status.currentOrderVolume ?? config.orderSize}</span>
-          )}
-          {lockedUsd != null && (
-            <span className="block text-[11px] text-muted-foreground tabular-nums">≈ ${lockedUsd.toFixed(2)}</span>
-          )}
-        </div>
+        <div>{orderCell}</div>
+        <div>{bidCell}</div>
+        <div>{volCell}</div>
+        <div className="flex items-center justify-end gap-0.5">{actions}</div>
+      </div>
 
-        {/* Top bid / max */}
-        <div className="col-span-4 sm:col-span-2 font-mono text-xs">
-          <span className="text-emerald-400">{status.topBidPrice ?? "—"}</span>
-          <span className="block text-[11px] text-muted-foreground">max {config.maxBidPrice}</span>
-        </div>
-
-        {/* Cycles */}
-        <div className="hidden sm:block col-span-1 font-mono text-xs text-muted-foreground tabular-nums">
-          {status.cycleCount}×
-        </div>
-
-        {/* Vol 24h */}
-        <div className="hidden md:block col-span-1 font-mono text-xs text-muted-foreground tabular-nums">
-          <BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} compact />
-        </div>
-
-        {/* Actions */}
-        <div className="col-span-4 sm:col-span-2 flex items-center justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
-          {status.running ? (
-            <button onClick={handleStop} disabled={isBusy} className={`${iconBtn} text-red-400 hover:bg-red-500/10`} title="Stop bot">
-              {stopBot.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Square className="w-3.5 h-3.5 fill-current" />}
+      {/* Mobile: baris atas = symbol kiri + aksi kanan; statistik di bawah */}
+      <div className="sm:hidden px-4 py-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <ExchangeIcon exchange={config.exchange ?? "kraken"} size={22} />
+            <button
+              type="button"
+              onClick={() => setPanel((p) => (p === "logs" ? null : "logs"))}
+              className="flex items-center gap-1 min-w-0 text-left"
+              title={`${id} — klik untuk buka/tutup activity log`}
+            >
+              <span className="font-mono font-bold text-sm truncate">{symbol}</span>
+              {quote && <span className="text-[11px] text-muted-foreground font-mono shrink-0">/{quote}</span>}
             </button>
-          ) : (
-            <button onClick={handleStart} disabled={isBusy} className={`${iconBtn} text-emerald-400 hover:bg-emerald-500/10`} title="Start bot">
-              {startBot.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-            </button>
-          )}
-          <button onClick={() => setPanel((p) => (p === "fills" ? null : "fills"))} className={`${iconBtn} ${panel === "fills" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`} title="Fill history">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-          </button>
-          <button onClick={() => setPanel((p) => (p === "logs" ? null : "logs"))} className={`${iconBtn} ${panel === "logs" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`} title="Activity log">
-            {panel === "logs" ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-          </button>
-          <button onClick={() => onEdit(bot)} disabled={status.running || isBusy} className={`${iconBtn} text-muted-foreground hover:text-foreground hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed`} title="Edit config">
-            <Settings2 className="w-3.5 h-3.5" />
-          </button>
-          <button onClick={handleDelete} disabled={isBusy} className={`${iconBtn} text-muted-foreground hover:text-red-400 hover:bg-red-500/10 disabled:opacity-40`} title="Hapus bot">
-            {deleteBot.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
-          </button>
+          </div>
+          <div className="flex items-center gap-0.5 shrink-0">{actions}</div>
+        </div>
+        <div className="mt-2 flex items-center gap-x-3 gap-y-1 flex-wrap">
+          <StatusDot bot={bot} />
+          <BotSpentTotal botId={id} variant="inline" />
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-3">
+          {orderCell}
+          {bidCell}
+          {volCell}
+          <p className="col-span-3 text-[11px] text-muted-foreground truncate">{lastActionLine}</p>
         </div>
       </div>
 
-      {/* Expanded panel */}
+      {/* Panel expand: log / fill */}
       {panel && (
         <div className="px-4 pb-3 pt-1 bg-background/40 border-t border-border/40">
-          <div className="pl-8">
+          <div className="pl-[30px]">
             {panel === "logs" ? <BotLogList botId={id} /> : <BotFillList botId={id} />}
           </div>
         </div>
@@ -1049,18 +1122,19 @@ function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) 
   );
 }
 
+const LIST_GRID = "grid-cols-[minmax(0,2.4fr)_minmax(0,2.2fr)_minmax(0,1.8fr)_minmax(0,1.8fr)_minmax(0,1fr)_148px]";
+
 function BotList({ bots, onEdit }: { bots: BotInstance[]; onEdit: (bot: BotInstance) => void }) {
   return (
     <div className="border border-border rounded-lg bg-card overflow-hidden">
-      {/* Header row */}
-      <div className="hidden sm:grid grid-cols-12 gap-3 px-4 py-2 border-b border-border bg-muted/40 text-[11px] uppercase tracking-wider text-muted-foreground font-medium">
-        <div className="col-span-3">Pair</div>
-        <div className="col-span-2">Status</div>
-        <div className="col-span-2">Order</div>
-        <div className="col-span-2">Top Bid / Max</div>
-        <div className="col-span-1">Cycle</div>
-        <div className="hidden md:block col-span-1">Vol 24h</div>
-        <div className="col-span-2 text-right">Aksi</div>
+      {/* Header kolom (desktop) */}
+      <div className={`hidden sm:grid ${LIST_GRID} gap-4 px-4 py-2 border-b border-border bg-muted/40 text-[11px] uppercase tracking-wider text-muted-foreground font-medium`}>
+        <div>Symbol</div>
+        <div>Status</div>
+        <div>Order</div>
+        <div>Top Bid / Max</div>
+        <div>Vol 24h</div>
+        <div className="text-right">Aksi</div>
       </div>
       {bots.map((bot) => (
         <BotRow key={bot.id} bot={bot} onEdit={onEdit} />
@@ -1148,6 +1222,7 @@ function BalanceStrip({ items }: { items: BalanceItem[] }) {
               : undefined
           }
         >
+          <ExchangeIcon exchange={i.key} size={18} />
           <span className="font-bold tracking-wide" style={{ color: i.color }}>{i.label}</span>
           <span className="font-mono font-semibold tabular-nums">
             ${(i.total ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -1264,8 +1339,9 @@ export default function Dashboard() {
 
   const hasFilter = search.trim() !== "" || statusFilter !== "all" || exchangeFilter !== "all";
 
-  // Layout switch: VITE_DASHBOARD_LAYOUT=v2 → list, default (v1) → kartu.
-  const useListLayout = import.meta.env.VITE_DASHBOARD_LAYOUT === "v2";
+  // Layout switch (setting di toolbar): "list" → list, default "cards".
+  const { layout: botLayout, setLayout: setBotLayout } = useBotLayout();
+  const useListLayout = botLayout === "list";
 
   // Urutan tampil sama untuk kedua layout: bot yang baru disentuh > running > lainnya.
   const sortedBots = (() => {
@@ -1427,6 +1503,27 @@ export default function Dashboard() {
               <X className="w-3 h-3" /> Reset
             </button>
           )}
+
+          {/* Setting tampilan daftar bot: kartu (ori) / list */}
+          <div className="ml-auto flex items-center rounded-md border border-border overflow-hidden" title="Tampilan daftar bot">
+            {([
+              ["cards", "Kartu", LayoutGrid],
+              ["list", "List", ListIcon],
+            ] as const).map(([v, label, Icon]) => (
+              <button
+                key={v}
+                onClick={() => setBotLayout(v)}
+                className={`h-8 px-2.5 text-xs font-medium flex items-center gap-1.5 transition-colors border-r border-border last:border-r-0 ${
+                  botLayout === v
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">{label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -1462,7 +1559,7 @@ export default function Dashboard() {
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #7c3aed 6%, transparent)" }}>
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #7c3aed 80%, #4f46e5)" }}>K</div>
+                    <ExchangeIcon exchange="kraken" size={32} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">Kraken</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
@@ -1539,7 +1636,7 @@ export default function Dashboard() {
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #0ea5e9 6%, transparent)" }}>
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #0ea5e9 85%, #0284c7)" }}>XT</div>
+                    <ExchangeIcon exchange="xt" size={32} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">XT.com</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
@@ -1617,7 +1714,7 @@ export default function Dashboard() {
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #0f766e 6%, transparent)" }}>
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #0f766e 85%, #115e59)" }}>MX</div>
+                    <ExchangeIcon exchange="mexc" size={32} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">MEXC</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
@@ -1693,7 +1790,7 @@ export default function Dashboard() {
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #7c2d12 6%, transparent)" }}>
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #7c2d12 85%, #9a3412)" }}>AS</div>
+                    <ExchangeIcon exchange="aster" size={32} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">AsterDex</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
@@ -1769,7 +1866,7 @@ export default function Dashboard() {
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #1554b8 6%, transparent)" }}>
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #1554b8 85%, #0f3d8c)" }}>GT</div>
+                    <ExchangeIcon exchange="gate" size={32} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">Gate.io</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
@@ -1845,7 +1942,7 @@ export default function Dashboard() {
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #1b8a5a 6%, transparent)" }}>
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 font-black text-sm text-white" style={{ background: "color-mix(in srgb, #1b8a5a 85%, #116640)" }}>KC</div>
+                    <ExchangeIcon exchange="kucoin" size={32} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">KuCoin</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>

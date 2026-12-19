@@ -114,8 +114,6 @@ try {
 
     $env:PORT = $fePort     # vite.config.ts membaca PORT
     $env:BASE_PATH = "/"
-    # Layout dashboard: "v2" = list ringkas, kosongkan untuk v1 (kartu)
-    if ($env:DASHBOARD_LAYOUT -eq "v2") { $env:VITE_DASHBOARD_LAYOUT = "v2" }
     Push-Location (Join-Path $root "artifacts\kraken-bot")
     pnpm run dev
     Pop-Location

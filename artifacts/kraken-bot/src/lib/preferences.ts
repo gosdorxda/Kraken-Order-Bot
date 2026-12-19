@@ -80,3 +80,31 @@ export function useEnabledExchanges() {
 
   return { isEnabled, toggle };
 }
+
+// ─── Tampilan daftar bot: kartu (ori) atau list ───────────────────────────────
+
+const BOT_LAYOUT_KEY = "krkn-bot-layout";
+
+export type BotLayout = "cards" | "list";
+
+export function useBotLayout() {
+  const [layout, setLayoutState] = useState<BotLayout>(() => {
+    try {
+      const stored = localStorage.getItem(BOT_LAYOUT_KEY);
+      return stored === "list" ? "list" : "cards";
+    } catch {
+      return "cards";
+    }
+  });
+
+  const setLayout = (next: BotLayout) => {
+    setLayoutState(next);
+    try {
+      localStorage.setItem(BOT_LAYOUT_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
+
+  return { layout, setLayout };
+}
