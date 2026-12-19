@@ -28,6 +28,7 @@ import {
   GetBotFillsResponse,
   GetAllFillsQueryParams,
   GetAllFillsResponse,
+  GetFillsSummaryResponse,
   GetBotOrderBookResponse,
   GetOrderBookQueryParams,
   GetOrderBookResponse,
@@ -159,6 +160,51 @@ router.get("/bots/:botId/logs", async (req, res): Promise<void> => {
   const qp = GetBotLogsQueryParams.safeParse(req.query);
   const limit = qp.success ? (qp.data.limit ?? 50) : 50;
   res.json(GetBotLogsResponse.parse(bot.getLogs(limit)));
+});
+
+router.get("/fills/summary", (_req, res): void => {
+  // Total sepanjang masa dari fill history yang dipersist di state.json (maks 500 per bot).
+  const perExchange = new Map<string, { totalUsd: number; totalFills: number }>();
+  let totalUsd = 0;
+  let totalFills = 0;
+
+  for (const instance of botManager.list()) {
+    const bot = botManager.get(instance.id);
+    if (!bot) continue;
+    const exchange = bot.getConfig().exchange ?? "kraken";
+
+    // Hitung per bot dulu, baru tambahkan — supaya bot lain di exchange yang
+    // sama tidak ikut terhitung ulang (double count).
+    let botUsd = 0;
+    let botFills = 0;
+    for (const f of bot.getFills(1000)) {
+      botUsd += (parseFloat(f.price) || 0) * (parseFloat(f.volume) || 0);
+      botFills += 1;
+    }
+
+    const entry = perExchange.get(exchange) ?? { totalUsd: 0, totalFills: 0 };
+    entry.totalUsd += botUsd;
+    entry.totalFills += botFills;
+    perExchange.set(exchange, entry);
+
+    totalUsd += botUsd;
+    totalFills += botFills;
+  }
+
+  res.json(
+    GetFillsSummaryResponse.parse({
+      totalUsd: Math.round(totalUsd * 100) / 100,
+      totalFills,
+      perExchange: Array.from(perExchange.entries())
+        .map(([exchange, v]) => ({
+          exchange,
+          totalUsd: Math.round(v.totalUsd * 100) / 100,
+          totalFills: v.totalFills,
+        }))
+        .filter((e) => e.totalFills > 0)
+        .sort((a, b) => b.totalUsd - a.totalUsd),
+    })
+  );
 });
 
 router.get("/bots/fills", async (req, res): Promise<void> => {

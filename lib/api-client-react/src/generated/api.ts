@@ -29,6 +29,7 @@ import type {
   BotLog,
   ErrorResponse,
   FillRecord,
+  FillsSummary,
   GateAssetBalance,
   GetAllFillsParams,
   GetAllLogsParams,
@@ -1110,6 +1111,83 @@ export function useGetAllLogs<TData = Awaited<ReturnType<typeof getAllLogs>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAllLogsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getGetFillsSummaryUrl = () => {
+
+
+
+
+  return `/api/fills/summary`
+}
+
+/**
+ * @summary Lifetime fill totals across all bots (from persisted fill history)
+ */
+export const getFillsSummary = async ( options?: RequestInit): Promise<FillsSummary> => {
+
+  return customFetch<FillsSummary>(getGetFillsSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFillsSummaryQueryKey = () => {
+    return [
+    `/api/fills/summary`
+    ] as const;
+    }
+
+
+export const getGetFillsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getFillsSummary>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFillsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFillsSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFillsSummary>>> = ({ signal }) => getFillsSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFillsSummary>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFillsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getFillsSummary>>>
+export type GetFillsSummaryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Lifetime fill totals across all bots (from persisted fill history)
+ */
+
+export function useGetFillsSummary<TData = Awaited<ReturnType<typeof getFillsSummary>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFillsSummary>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFillsSummaryQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

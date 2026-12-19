@@ -331,6 +331,19 @@ paths:
                 items:
                   $ref: "#/components/schemas/LogEntry"
 
+  /fills/summary:
+    get:
+      operationId: getFillsSummary
+      tags: [bots]
+      summary: Lifetime fill totals across all bots (from persisted fill history)
+      responses:
+        "200":
+          description: Aggregated fill totals
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FillsSummary"
+
   /bots/fills:
     get:
       operationId: getAllFills
@@ -1108,6 +1121,28 @@ components:
           type: string
         volume:
           type: string
+
+    FillsSummary:
+      type: object
+      required: [totalUsd, totalFills, perExchange]
+      properties:
+        totalUsd:
+          type: number
+          description: Sum of price × volume over every recorded fill
+        totalFills:
+          type: integer
+        perExchange:
+          type: array
+          items:
+            type: object
+            required: [exchange, totalUsd, totalFills]
+            properties:
+              exchange:
+                type: string
+              totalUsd:
+                type: number
+              totalFills:
+                type: integer
 
     SystemStats:
       type: object

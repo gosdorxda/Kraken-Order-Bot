@@ -373,6 +373,20 @@ export const GetAllLogsResponse = zod.array(GetAllLogsResponseItem)
 
 
 /**
+ * @summary Lifetime fill totals across all bots (from persisted fill history)
+ */
+export const GetFillsSummaryResponse = zod.object({
+  "totalUsd": zod.number().describe('Sum of price × volume over every recorded fill'),
+  "totalFills": zod.number(),
+  "perExchange": zod.array(zod.object({
+  "exchange": zod.string(),
+  "totalUsd": zod.number(),
+  "totalFills": zod.number()
+}))
+})
+
+
+/**
  * @summary Get fill history for all bots
  */
 export const getAllFillsQueryLimitDefault = 200;

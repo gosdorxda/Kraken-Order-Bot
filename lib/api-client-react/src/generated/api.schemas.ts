@@ -200,6 +200,19 @@ export interface OrderBook {
   timestamp: string;
 }
 
+export type FillsSummaryPerExchangeItem = {
+  exchange: string;
+  totalUsd: number;
+  totalFills: number;
+};
+
+export interface FillsSummary {
+  /** Sum of price × volume over every recorded fill */
+  totalUsd: number;
+  totalFills: number;
+  perExchange: FillsSummaryPerExchangeItem[];
+}
+
 export interface SystemStats {
   /** Average CPU usage across all cores (0-100) */
   cpuPercent: number;

@@ -1,8 +1,39 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { Activity, Settings, Zap, LogOut, ScrollText, Moon, Sun, Type } from "lucide-react";
+import { Activity, Settings, Zap, LogOut, ScrollText, Moon, Sun, Type, Wallet } from "lucide-react";
 import { clearToken } from "@/lib/auth";
 import { useTheme, useFont } from "@/lib/preferences";
+import { useGetFillsSummary, getGetFillsSummaryQueryKey } from "@workspace/api-client-react";
+
+const EXCHANGE_SHORT: Record<string, string> = {
+  kraken: "Kraken", xt: "XT", mexc: "MEXC", aster: "Aster", gate: "Gate", kucoin: "KuCoin",
+};
+
+/** Total USD filled sepanjang masa — dijumlahkan dari fill history yang dipersist. */
+function LifetimeFills() {
+  const { data } = useGetFillsSummary({
+    query: { refetchInterval: 60000, retry: false, queryKey: getGetFillsSummaryQueryKey() },
+  });
+  if (!data || data.totalFills === 0) return null;
+
+  const usd = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const tooltip = [
+    `Total filled sepanjang masa: $${usd(data.totalUsd)} (${data.totalFills} fill)`,
+    "",
+    ...data.perExchange.map((e) => `${EXCHANGE_SHORT[e.exchange] ?? e.exchange}: $${usd(e.totalUsd)} (${e.totalFills})`),
+  ].join("\n");
+
+  return (
+    <div
+      className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-muted/50 border border-border/60 text-xs text-muted-foreground"
+      title={tooltip}
+    >
+      <Wallet className="h-3.5 w-3.5 text-emerald-400/80" />
+      <span>Filled</span>
+      <span className="font-mono font-semibold text-foreground tabular-nums">${usd(data.totalUsd)}</span>
+    </div>
+  );
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [location, navigate] = useLocation();
@@ -78,6 +109,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
           {/* Right controls */}
           <div className="flex items-center gap-1">
+            {/* Total filled sepanjang masa */}
+            <LifetimeFills />
+
             {/* Font selector */}
             <div className="relative" ref={fontMenuRef}>
               <button
