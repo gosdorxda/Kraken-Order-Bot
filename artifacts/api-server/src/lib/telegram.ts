@@ -91,6 +91,16 @@ export function fmtQty(raw: string | number): string {
   return s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s;
 }
 
+/**
+ * Normalisasi angka hasil pengurangan float (mis. 0.29999999999999993) menjadi
+ * string bersih (8 desimal, nol di belakang dibuang) — untuk volume fill.
+ */
+export function cleanQty(v: number): string {
+  if (!isFinite(v)) return String(v);
+  const s = v.toFixed(8);
+  return s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s;
+}
+
 /** Escape karakter khusus HTML Telegram (error message bisa berisi < > &). */
 export function tgEscape(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

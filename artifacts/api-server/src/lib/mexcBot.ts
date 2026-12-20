@@ -1,5 +1,5 @@
 import { fetchMexcOrderBook, fetchMexcSymbolPrecision, MexcClient } from "./mexcClient.js";
-import { sendTelegramEvent, tgStart, tgStop, tgFatal, tgCircuitBreaker, tgFill } from "./telegram.js";
+import { sendTelegramEvent, tgStart, tgStop, tgFatal, tgCircuitBreaker, tgFill, cleanQty } from "./telegram.js";
 import type { BotConfig, BotLog, BotStatus, FillRecord } from "./krakenBot.js";
 
 export class MexcBot {
@@ -25,6 +25,11 @@ export class MexcBot {
   private consecutiveErrors = 0;
   private circuitBreakerTripped = false;
   private cycleRunning = false;
+
+  // Jumlah volume yang SUDAH dicatat sebagai fill untuk order berjalan.
+  // Dipakai mendeteksi partial fill saat order masih open — dan mencegah
+  // notif dobel untuk bagian yang sudah dilaporkan.
+  private recordedFillQty = 0;
 
   // Exchange-driven precision (fetched once on first cycle)
   private pricePrecision: number | null = null;
@@ -239,6 +244,8 @@ export class MexcBot {
             this.currentOrderVolume = null;
           }
         } else {
+          // Order masih open — periksa apakah ada bagian yang baru terisi.
+          await this.recordOpenOrderFills(orderStatus.executedQty);
           const myPrice = parseFloat(this.currentOrderPrice ?? "0");
           myOrderIsAtTop = myPrice >= topBidPriceNum;
           if (myOrderIsAtTop) this.topBidOwner = "bot";
@@ -269,6 +276,7 @@ export class MexcBot {
             this.currentOrderId    = orderId;
             this.currentOrderPrice = formattedOptimal;
             this.currentOrderVolume = this.config.orderSize;
+            this.recordedFillQty = 0;
             this.topBidOwner = "bot";
             this.setLastAction(`Step-down ke ${formattedOptimal}`);
           }
@@ -307,6 +315,7 @@ export class MexcBot {
           this.currentOrderId    = orderId;
           this.currentOrderPrice = holdFormatted;
           this.currentOrderVolume = this.config.orderSize;
+            this.recordedFillQty = 0;
           this.addLog("info", `Hold at max: order di ${holdFormatted}`, { orderId, price: holdFormatted, volume: this.config.orderSize });
           this.setLastAction(`Hold at max — order di ${holdFormatted}`);
           this.consecutiveErrors = 0;
@@ -351,6 +360,7 @@ export class MexcBot {
       this.currentOrderId    = orderId;
       this.currentOrderPrice = formattedPrice;
       this.currentOrderVolume = this.config.orderSize;
+            this.recordedFillQty = 0;
       this.topBidOwner = "bot";
       this.setLastAction(`Placed buy order at ${formattedPrice}`);
       this.addLog("success", `Placed buy order`, { orderId, price: formattedPrice, volume: this.config.orderSize });
@@ -423,6 +433,23 @@ export class MexcBot {
       this.recordFill(orderId, price, partialQty, true);
     }
     return false;
+  }
+
+  /**
+   * Deteksi partial fill pada order yang MASIH OPEN.
+   * Exchange melaporkan executedQty kumulatif — kita catat hanya selisihnya
+   * supaya tiap bagian fill dilaporkan tepat satu kali.
+   */
+  private async recordOpenOrderFills(executedQty: string | undefined): Promise<void> {
+    if (!this.currentOrderId || !executedQty) return;
+    const exec = parseFloat(executedQty);
+    if (!isFinite(exec) || exec <= this.recordedFillQty + 1e-12) return;
+
+    const newQty = exec - this.recordedFillQty;
+    this.recordedFillQty = exec;
+    const price = this.currentOrderPrice ?? "0";
+    this.addLog("success", `Order ${this.currentOrderId} partial fill ${newQty} (order masih open)`, { price, executedQty: executedQty });
+    this.recordFill(this.currentOrderId, price, cleanQty(newQty), true);
   }
 
   private effectivePriceDecimals(): number {
