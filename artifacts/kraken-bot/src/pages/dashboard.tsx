@@ -790,6 +790,30 @@ function BotVolume({ exchange, pair, compact }: { exchange: string; pair: string
   return <BotVolumeKraken pair={pair} compact={compact} />;
 }
 
+/** Badge ringkas jumlah bot per keadaan untuk satu exchange — dipakai di kartu saldo. */
+function ExchangeBotBadges({ exchange, bots }: { exchange: string; bots: BotInstance[] | undefined }) {
+  const own = (bots ?? []).filter((b) => (b.config.exchange ?? "kraken") === exchange);
+  if (own.length === 0) return null;
+
+  const running = own.filter((b) => b.status.running).length;
+  const atTop = own.filter((b) => b.status.running && b.status.topBidOwner === "bot").length;
+  const hold = own.filter((b) => b.status.running && isHoldingAtMax(b)).length;
+  const paused = own.filter(isPausedAtMax).length;
+  const cb = own.filter((b) => b.status.circuitBreakerTripped).length;
+
+  const chip = "px-1.5 py-0.5 rounded-md text-[10px] font-semibold border leading-none";
+  return (
+    <div className="flex items-center gap-1 flex-wrap mt-1.5">
+      <span className={`${chip} bg-muted/60 border-border text-muted-foreground`}>{own.length} bot</span>
+      {running > 0 && <span className={`${chip} bg-emerald-500/15 border-emerald-500/40 text-emerald-400`}>{running} run</span>}
+      {atTop > 0 && <span className={`${chip} bg-emerald-500/10 border-emerald-500/30 text-emerald-300`}>{atTop} top</span>}
+      {hold > 0 && <span className={`${chip} bg-sky-500/15 border-sky-500/40 text-sky-400`}>{hold} hold</span>}
+      {paused > 0 && <span className={`${chip} bg-amber-500/15 border-amber-500/40 text-amber-400`}>{paused} pause</span>}
+      {cb > 0 && <span className={`${chip} bg-red-500/15 border-red-500/40 text-red-400`}>{cb} CB</span>}
+    </div>
+  );
+}
+
 /** URL halaman trading pair di situs exchange (dibuka di tab baru). */
 function pairUrl(exchange: string, pair: string): string | null {
   const p = pair.toUpperCase();
@@ -1755,6 +1779,7 @@ export default function Dashboard() {
                           <span className="text-[11px] text-amber-500 font-medium">pakai ${used.toFixed(2)}</span></>
                         )}
                       </div>
+                      <ExchangeBotBadges exchange="kraken" bots={bots} />
                     </div>
                   )}
                 </button>
@@ -1832,6 +1857,7 @@ export default function Dashboard() {
                           <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
                         )}
                       </div>
+                      <ExchangeBotBadges exchange="xt" bots={bots} />
                     </div>
                   )}
                 </button>
@@ -1909,6 +1935,7 @@ export default function Dashboard() {
                           <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
                         )}
                       </div>
+                      <ExchangeBotBadges exchange="mexc" bots={bots} />
                     </div>
                   )}
                 </button>
@@ -1985,6 +2012,7 @@ export default function Dashboard() {
                           <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
                         )}
                       </div>
+                      <ExchangeBotBadges exchange="aster" bots={bots} />
                     </div>
                   )}
                 </button>
@@ -2061,6 +2089,7 @@ export default function Dashboard() {
                           <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
                         )}
                       </div>
+                      <ExchangeBotBadges exchange="gate" bots={bots} />
                     </div>
                   )}
                 </button>
@@ -2137,6 +2166,7 @@ export default function Dashboard() {
                           <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
                         )}
                       </div>
+                      <ExchangeBotBadges exchange="kucoin" bots={bots} />
                     </div>
                   )}
                 </button>
