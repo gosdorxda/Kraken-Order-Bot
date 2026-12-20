@@ -54,7 +54,7 @@ import { getToken } from "@/lib/auth";
 import {
   Play, Square, Plus, Trash2, Settings2, AlertCircle, CheckCircle2, Info,
   Loader2, TrendingUp, ArrowUpDown, AlertTriangle, ChevronDown, ChevronUp,
-  ShieldAlert, OctagonX, Search, X, Wand2, LayoutGrid, List as ListIcon,
+  ShieldAlert, OctagonX, Search, X, Wand2, LayoutGrid, List as ListIcon, ExternalLink,
 } from "lucide-react";
 import { useEnabledExchanges, useBotLayout, type ExchangeId } from "@/lib/preferences";
 import { touchBot, getTouchOrder } from "@/lib/botOrder";
@@ -790,6 +790,50 @@ function BotVolume({ exchange, pair, compact }: { exchange: string; pair: string
   return <BotVolumeKraken pair={pair} compact={compact} />;
 }
 
+/** URL halaman trading pair di situs exchange (dibuka di tab baru). */
+function pairUrl(exchange: string, pair: string): string | null {
+  const p = pair.toUpperCase();
+  const base = p.replace(/(ZUSD|USDT|USD)$/, "").replace(/[_-]$/, "");
+  switch (exchange) {
+    case "kraken": {
+      // Kraken: "XXBTZUSD" -> "XBT-usd", "XETHZUSD" -> "ETH-usd" (strip leading X
+      // hanya untuk bentuk X + 3 huruf). "SOLUSD" tetap "SOL".
+      const b = /^X[A-Z]{3}$/.test(base) ? base.slice(1) : base;
+      return `https://pro.kraken.com/app/trade/${b}-usd`;
+    }
+    case "xt":
+      return `https://www.xt.com/en/trade/${pair.toLowerCase()}`;
+    case "mexc":
+      return `https://www.mexc.com/exchange/${base}_USDT`;
+    case "aster":
+      return `https://www.asterdex.com/en/trade/spot/${base}USDT`;
+    case "gate":
+      return `https://www.gate.com/trade/${base}_USDT`;
+    case "kucoin":
+      return `https://www.kucoin.com/trade/${base}-USDT`;
+    default:
+      return null;
+  }
+}
+
+/** Ikon panah keluar kecil — buka halaman pair di exchange (tab baru). */
+function PairExternalLink({ exchange, pair }: { exchange: string; pair: string }) {
+  const url = pairUrl(exchange, pair);
+  if (!url) return null;
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      className="inline-flex items-center justify-center h-5 w-5 rounded text-muted-foreground/60 hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
+      title={`Buka ${pair} di ${exchange}`}
+    >
+      <ExternalLink className="w-3 h-3" />
+    </a>
+  );
+}
+
 // --- Bot card -----------------------------------------------------------------
 
 type ExpandPanel = "logs" | "fills" | null;
@@ -828,10 +872,14 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
     });
   };
 
+  // Border kartu: CB (merah) > paused (oranye) > running (hijau lembut) > default.
+  // Hijau statis + glow tipis — terlihat jelas tanpa animasi kelip yang mengganggu.
   const borderClass = cb
     ? "border-red-700/50 bg-red-950/10"
     : paused
     ? "border-orange-700/50 bg-orange-950/10"
+    : status.running
+    ? "border-emerald-700/40 bg-card shadow-[0_0_0_1px_rgba(16,185,129,0.08)]"
     : "border-border bg-card";
 
   const lastActivity = timeAgo(status.lastActionAt);
@@ -857,6 +905,7 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
               {quoteAssetOf(id) && (
                 <span className="text-[11px] text-muted-foreground font-mono shrink-0">/{quoteAssetOf(id)}</span>
               )}
+              <PairExternalLink exchange={config.exchange ?? "kraken"} pair={config.pair} />
               <PositionChip bot={bot} />
             </div>
             {/* Baris 2: tinggi selalu sama (min-h) supaya nama pair tidak "jedug".
@@ -1145,6 +1194,7 @@ function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) 
               <span className="font-mono font-bold text-sm truncate">{symbol}</span>
               {quote && <span className="text-[11px] text-muted-foreground font-mono shrink-0">/{quote}</span>}
             </button>
+            <PairExternalLink exchange={config.exchange ?? "kraken"} pair={config.pair} />
           </div>
           <p className="text-[11px] text-muted-foreground truncate mt-0.5 pl-10">{lastActionLine}</p>
         </div>
@@ -1175,6 +1225,7 @@ function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) 
               <span className="font-mono font-bold text-sm truncate">{symbol}</span>
               {quote && <span className="text-[11px] text-muted-foreground font-mono shrink-0">/{quote}</span>}
             </button>
+            <PairExternalLink exchange={config.exchange ?? "kraken"} pair={config.pair} />
           </div>
           <div className="flex items-center gap-0.5 shrink-0">{actions}</div>
         </div>
