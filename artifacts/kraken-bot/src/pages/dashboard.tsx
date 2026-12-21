@@ -54,7 +54,7 @@ import { getToken } from "@/lib/auth";
 import {
   Play, Square, Plus, Trash2, Settings2, AlertCircle, CheckCircle2, Info,
   Loader2, TrendingUp, ArrowUpDown, AlertTriangle, ChevronDown, ChevronUp,
-  ShieldAlert, OctagonX, Search, X, Wand2, LayoutGrid, List as ListIcon, ExternalLink,
+  ShieldAlert, OctagonX, Search, X, Wand2, Filter, LayoutGrid, List as ListIcon, ExternalLink,
 } from "lucide-react";
 import { useEnabledExchanges, useBotLayout, type ExchangeId } from "@/lib/preferences";
 import { touchBot, getTouchOrder } from "@/lib/botOrder";
@@ -1430,12 +1430,6 @@ export default function Dashboard() {
   const [editBot, setEditBot] = useState<BotInstance | null>(null);
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [emergencyBusy, setEmergencyBusy] = useState(false);
-  const [krakenOpen, setKrakenOpen] = useState(false);
-  const [xtOpen, setXtOpen] = useState(false);
-  const [mexcOpen, setMexcOpen] = useState(false);
-  const [asterOpen, setAsterOpen] = useState(false);
-  const [gateOpen, setGateOpen] = useState(false);
-  const [kucoinOpen, setKucoinOpen] = useState(false);
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "running" | "stopped">("all");
@@ -1771,7 +1765,8 @@ export default function Dashboard() {
                 {/* Clickable header */}
                 <button
                   type="button"
-                  onClick={() => setKrakenOpen((v) => !v)}
+                  onClick={() => setExchangeFilter((f) => (f === "kraken" ? "all" : "kraken"))}
+                  title={exchangeFilter === "kraken" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Kraken"}
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #7c3aed 6%, transparent)" }}>
@@ -1788,7 +1783,7 @@ export default function Dashboard() {
                         </span>
                       )}
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {krakenOpen ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                      {exchangeFilter === "kraken" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                     </div>
                   </div>
                   {/* Progress bar — always visible */}
@@ -1809,30 +1804,6 @@ export default function Dashboard() {
                   )}
                 </button>
                 {/* Collapsible detail */}
-                {krakenOpen && (
-                  <div className="divide-y divide-border/50 border-t border-border">
-                    {krakenBalances.map((a) => {
-                      const isUSD = a.asset === "ZUSD";
-                      const label = isUSD ? "USD" : a.asset.replace(/^X/, "").replace(/^Z/, "");
-                      const bal   = parseFloat(a.balance);
-                      const dp    = isUSD ? 2 : bal < 0.01 ? 6 : 4;
-                      return (
-                        <div key={a.asset} className="flex items-center justify-between px-4 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center">
-                              <span className="text-[9px] font-bold text-muted-foreground">{label.slice(0, 3)}</span>
-                            </div>
-                            <span className="text-xs font-medium text-muted-foreground">{label}</span>
-                          </div>
-                          <p className="font-mono text-sm font-semibold tabular-nums">
-                            {isUSD ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
-                            {bal.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             );
           })()}
@@ -1849,7 +1820,8 @@ export default function Dashboard() {
                 {/* Clickable header */}
                 <button
                   type="button"
-                  onClick={() => setXtOpen((v) => !v)}
+                  onClick={() => setExchangeFilter((f) => (f === "xt" ? "all" : "xt"))}
+                  title={exchangeFilter === "xt" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Xt"}
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #0ea5e9 6%, transparent)" }}>
@@ -1866,7 +1838,7 @@ export default function Dashboard() {
                         </span>
                       )}
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {xtOpen ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                      {exchangeFilter === "xt" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                     </div>
                   </div>
                   {/* Progress bar — always visible */}
@@ -1887,32 +1859,6 @@ export default function Dashboard() {
                   )}
                 </button>
                 {/* Collapsible detail */}
-                {xtOpen && (
-                  <div className="divide-y divide-border/50 border-t border-border">
-                    {xtBalances.map((a) => {
-                      const isUSDT  = a.currency.toUpperCase() === "USDT";
-                      const av      = parseFloat(a.available);
-                      const fr      = parseFloat(a.frozen);
-                      const tot     = av + fr;
-                      const dp      = isUSDT ? 2 : tot < 0.01 ? 6 : 4;
-                      const label   = a.currency.toUpperCase();
-                      return (
-                        <div key={a.currency} className="flex items-center justify-between px-4 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center">
-                              <span className="text-[9px] font-bold text-muted-foreground">{label.slice(0, 3)}</span>
-                            </div>
-                            <span className="text-xs font-medium text-muted-foreground">{label}</span>
-                          </div>
-                          <p className="font-mono text-sm font-semibold tabular-nums">
-                            {isUSDT ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
-                            {tot.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             );
           })()}
@@ -1928,7 +1874,8 @@ export default function Dashboard() {
               <div className="bg-card border border-border rounded-xl overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setMexcOpen((v) => !v)}
+                  onClick={() => setExchangeFilter((f) => (f === "mexc" ? "all" : "mexc"))}
+                  title={exchangeFilter === "mexc" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Mexc"}
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #0f766e 6%, transparent)" }}>
@@ -1945,7 +1892,7 @@ export default function Dashboard() {
                         </span>
                       )}
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {mexcOpen ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                      {exchangeFilter === "mexc" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                     </div>
                   </div>
                   {total != null && (
@@ -1964,32 +1911,6 @@ export default function Dashboard() {
                     </div>
                   )}
                 </button>
-                {mexcOpen && (
-                  <div className="divide-y divide-border/50 border-t border-border">
-                    {mexcBalances.map((a) => {
-                      const isUSDT  = a.currency.toUpperCase() === "USDT";
-                      const av      = parseFloat(a.available);
-                      const fr      = parseFloat(a.frozen);
-                      const tot     = av + fr;
-                      const dp      = isUSDT ? 2 : tot < 0.01 ? 6 : 4;
-                      const label   = a.currency.toUpperCase();
-                      return (
-                        <div key={a.currency} className="flex items-center justify-between px-4 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center">
-                              <span className="text-[9px] font-bold text-muted-foreground">{label.slice(0, 3)}</span>
-                            </div>
-                            <span className="text-xs font-medium text-muted-foreground">{label}</span>
-                          </div>
-                          <p className="font-mono text-sm font-semibold tabular-nums">
-                            {isUSDT ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
-                            {tot.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             );
           })()}
@@ -2005,7 +1926,8 @@ export default function Dashboard() {
               <div className="bg-card border border-border rounded-xl overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setAsterOpen((v) => !v)}
+                  onClick={() => setExchangeFilter((f) => (f === "aster" ? "all" : "aster"))}
+                  title={exchangeFilter === "aster" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Aster"}
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #7c2d12 6%, transparent)" }}>
@@ -2022,7 +1944,7 @@ export default function Dashboard() {
                         </span>
                       )}
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {asterOpen ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                      {exchangeFilter === "aster" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                     </div>
                   </div>
                   {total != null && (
@@ -2041,32 +1963,6 @@ export default function Dashboard() {
                     </div>
                   )}
                 </button>
-                {asterOpen && (
-                  <div className="divide-y divide-border/50 border-t border-border">
-                    {asterBalances.map((a) => {
-                      const isUSDT  = a.currency.toUpperCase() === "USDT";
-                      const av      = parseFloat(a.available);
-                      const fr      = parseFloat(a.frozen);
-                      const tot     = av + fr;
-                      const dp      = isUSDT ? 2 : tot < 0.01 ? 6 : 4;
-                      const label   = a.currency.toUpperCase();
-                      return (
-                        <div key={a.currency} className="flex items-center justify-between px-4 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center">
-                              <span className="text-[9px] font-bold text-muted-foreground">{label.slice(0, 3)}</span>
-                            </div>
-                            <span className="text-xs font-medium text-muted-foreground">{label}</span>
-                          </div>
-                          <p className="font-mono text-sm font-semibold tabular-nums">
-                            {isUSDT ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
-                            {tot.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             );
           })()}
@@ -2082,7 +1978,8 @@ export default function Dashboard() {
               <div className="bg-card border border-border rounded-xl overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setGateOpen((v) => !v)}
+                  onClick={() => setExchangeFilter((f) => (f === "gate" ? "all" : "gate"))}
+                  title={exchangeFilter === "gate" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Gate"}
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #1554b8 6%, transparent)" }}>
@@ -2099,7 +1996,7 @@ export default function Dashboard() {
                         </span>
                       )}
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {gateOpen ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                      {exchangeFilter === "gate" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                     </div>
                   </div>
                   {total != null && (
@@ -2118,32 +2015,6 @@ export default function Dashboard() {
                     </div>
                   )}
                 </button>
-                {gateOpen && (
-                  <div className="divide-y divide-border/50 border-t border-border">
-                    {gateBalances.map((a) => {
-                      const isUSDT  = a.currency.toUpperCase() === "USDT";
-                      const av      = parseFloat(a.available);
-                      const fr      = parseFloat(a.frozen);
-                      const tot     = av + fr;
-                      const dp      = isUSDT ? 2 : tot < 0.01 ? 6 : 4;
-                      const label   = a.currency.toUpperCase();
-                      return (
-                        <div key={a.currency} className="flex items-center justify-between px-4 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center">
-                              <span className="text-[9px] font-bold text-muted-foreground">{label.slice(0, 3)}</span>
-                            </div>
-                            <span className="text-xs font-medium text-muted-foreground">{label}</span>
-                          </div>
-                          <p className="font-mono text-sm font-semibold tabular-nums">
-                            {isUSDT ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
-                            {tot.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             );
           })()}
@@ -2159,7 +2030,8 @@ export default function Dashboard() {
               <div className="bg-card border border-border rounded-xl overflow-hidden">
                 <button
                   type="button"
-                  onClick={() => setKucoinOpen((v) => !v)}
+                  onClick={() => setExchangeFilter((f) => (f === "kucoin" ? "all" : "kucoin"))}
+                  title={exchangeFilter === "kucoin" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Kucoin"}
                   className="w-full text-left"
                 >
                   <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #1b8a5a 6%, transparent)" }}>
@@ -2176,7 +2048,7 @@ export default function Dashboard() {
                         </span>
                       )}
                       <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {kucoinOpen ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+                      {exchangeFilter === "kucoin" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                     </div>
                   </div>
                   {total != null && (
@@ -2195,32 +2067,6 @@ export default function Dashboard() {
                     </div>
                   )}
                 </button>
-                {kucoinOpen && (
-                  <div className="divide-y divide-border/50 border-t border-border">
-                    {kucoinBalances.map((a) => {
-                      const isUSDT  = a.currency.toUpperCase() === "USDT";
-                      const av      = parseFloat(a.available);
-                      const fr      = parseFloat(a.frozen);
-                      const tot     = av + fr;
-                      const dp      = isUSDT ? 2 : tot < 0.01 ? 6 : 4;
-                      const label   = a.currency.toUpperCase();
-                      return (
-                        <div key={a.currency} className="flex items-center justify-between px-4 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center">
-                              <span className="text-[9px] font-bold text-muted-foreground">{label.slice(0, 3)}</span>
-                            </div>
-                            <span className="text-xs font-medium text-muted-foreground">{label}</span>
-                          </div>
-                          <p className="font-mono text-sm font-semibold tabular-nums">
-                            {isUSDT ? <span className="text-[11px] text-muted-foreground mr-0.5">$</span> : null}
-                            {tot.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp })}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
             );
           })()}
