@@ -411,21 +411,37 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
             <FormField control={form.control} name="exchange" render={({ field }) => (
               <FormItem>
                 <FormLabel>Exchange</FormLabel>
-                <Select onValueChange={field.onChange} value={field.value} disabled={isEdit}>
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Pilih exchange" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="kraken">Kraken</SelectItem>
-                    <SelectItem value="xt">XT.com</SelectItem>
-                    <SelectItem value="mexc">MEXC</SelectItem>
-                    <SelectItem value="aster">AsterDex</SelectItem>
-                    <SelectItem value="gate">Gate.io</SelectItem>
-                    <SelectItem value="kucoin">KuCoin</SelectItem>
-                  </SelectContent>
-                </Select>
+                <FormControl>
+                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                    {([
+                      ["kraken", "Kraken"],
+                      ["xt", "XT.com"],
+                      ["mexc", "MEXC"],
+                      ["aster", "Aster"],
+                      ["gate", "Gate.io"],
+                      ["kucoin", "KuCoin"],
+                    ] as const).map(([value, label]) => {
+                      const active = field.value === value;
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          disabled={isEdit}
+                          onClick={() => field.onChange(value)}
+                          className={`flex flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-[11px] font-medium transition-colors ${
+                            active
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border bg-background text-muted-foreground hover:text-foreground hover:bg-secondary"
+                          } ${isEdit ? "opacity-60 cursor-not-allowed" : ""}`}
+                          title={label}
+                        >
+                          <ExchangeIcon exchange={value} size={24} />
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </FormControl>
                 {isEdit && <FormDescription className="text-[11px]">Exchange tidak bisa diubah setelah bot dibuat.</FormDescription>}
                 <FormMessage />
               </FormItem>
@@ -1482,6 +1498,26 @@ export default function Dashboard() {
     krakenUsdTotal + sumUsd(xtBalances) + sumUsd(mexcBalances) + sumUsd(asterBalances) + sumUsd(gateBalances) + sumUsd(kucoinBalances);
   const hasCapital = totalCapital > 0;
 
+  // Kolom kartu saldo mengikuti jumlah exchange yang punya saldo:
+  // 4 exchange -> 4 sebaris, 6 -> 6 sebaris (tetap wrap di layar sempit).
+  const balanceCount = [
+    isEnabled("kraken") && krakenBalances && krakenBalances.length > 0,
+    isEnabled("xt") && xtBalances && xtBalances.length > 0,
+    isEnabled("mexc") && mexcBalances && mexcBalances.length > 0,
+    isEnabled("aster") && asterBalances && asterBalances.length > 0,
+    isEnabled("gate") && gateBalances && gateBalances.length > 0,
+    isEnabled("kucoin") && kucoinBalances && kucoinBalances.length > 0,
+  ].filter(Boolean).length;
+  const balanceCols =
+    balanceCount >= 5 ? "grid-cols-2 md:grid-cols-3 xl:grid-cols-6"
+    : balanceCount === 4 ? "grid-cols-2 xl:grid-cols-4"
+    : balanceCount === 3 ? "grid-cols-1 sm:grid-cols-3"
+    : balanceCount === 2 ? "grid-cols-1 sm:grid-cols-2"
+    : "grid-cols-1";
+  const hasAnyBalance =
+    krakenBalances?.length || xtBalances?.length || mexcBalances?.length ||
+    asterBalances?.length || gateBalances?.length || kucoinBalances?.length;
+
   const visibleBots = (bots ?? []).filter((b) => {
     const exc = (b.config.exchange ?? "kraken") as "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin";
     if (!isEnabled(exc)) return false;
@@ -1720,19 +1756,8 @@ export default function Dashboard() {
 
       {/* Balance — v2: strip ringkas; v1: kartu kolaps per exchange */}
       {useListLayout && <BalanceStrip items={balanceItems} />}
-      {!useListLayout && (krakenBalances?.length || xtBalances?.length || mexcBalances?.length || asterBalances?.length || gateBalances?.length || kucoinBalances?.length) ? (
-        <div className={`grid grid-cols-1 gap-3 ${
-          [
-            isEnabled("kraken") && krakenBalances && krakenBalances.length > 0,
-            isEnabled("xt") && xtBalances && xtBalances.length > 0,
-            isEnabled("mexc") && mexcBalances && mexcBalances.length > 0,
-            isEnabled("aster") && asterBalances && asterBalances.length > 0,
-            isEnabled("gate") && gateBalances && gateBalances.length > 0,
-            isEnabled("kucoin") && kucoinBalances && kucoinBalances.length > 0,
-          ].filter(Boolean).length > 1
-            ? "sm:grid-cols-2"
-            : ""
-        }`}>
+      {!useListLayout && hasAnyBalance ? (
+        <div className={`grid gap-3 ${balanceCols}`}>
 
           {/* -- Kraken -- */}
           {isEnabled("kraken") && krakenBalances && krakenBalances.length > 0 && (() => {
@@ -1749,8 +1774,8 @@ export default function Dashboard() {
                   onClick={() => setKrakenOpen((v) => !v)}
                   className="w-full text-left"
                 >
-                  <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #7c3aed 6%, transparent)" }}>
-                    <ExchangeIcon exchange="kraken" size={32} />
+                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #7c3aed 6%, transparent)" }}>
+                    <ExchangeIcon exchange="kraken" size={28} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">Kraken</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
@@ -1768,7 +1793,7 @@ export default function Dashboard() {
                   </div>
                   {/* Progress bar — always visible */}
                   {total != null && (
-                    <div className="px-4 pb-3 pt-1" style={{ background: "color-mix(in srgb, #7c3aed 6%, transparent)" }}>
+                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #7c3aed 6%, transparent)" }}>
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
                       </div>
@@ -1827,8 +1852,8 @@ export default function Dashboard() {
                   onClick={() => setXtOpen((v) => !v)}
                   className="w-full text-left"
                 >
-                  <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #0ea5e9 6%, transparent)" }}>
-                    <ExchangeIcon exchange="xt" size={32} />
+                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #0ea5e9 6%, transparent)" }}>
+                    <ExchangeIcon exchange="xt" size={28} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">XT.com</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
@@ -1846,7 +1871,7 @@ export default function Dashboard() {
                   </div>
                   {/* Progress bar — always visible */}
                   {total != null && (
-                    <div className="px-4 pb-3 pt-1" style={{ background: "color-mix(in srgb, #0ea5e9 6%, transparent)" }}>
+                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #0ea5e9 6%, transparent)" }}>
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
                       </div>
@@ -1906,8 +1931,8 @@ export default function Dashboard() {
                   onClick={() => setMexcOpen((v) => !v)}
                   className="w-full text-left"
                 >
-                  <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #0f766e 6%, transparent)" }}>
-                    <ExchangeIcon exchange="mexc" size={32} />
+                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #0f766e 6%, transparent)" }}>
+                    <ExchangeIcon exchange="mexc" size={28} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">MEXC</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
@@ -1924,7 +1949,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   {total != null && (
-                    <div className="px-4 pb-3 pt-1" style={{ background: "color-mix(in srgb, #0f766e 6%, transparent)" }}>
+                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #0f766e 6%, transparent)" }}>
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
                       </div>
@@ -1983,8 +2008,8 @@ export default function Dashboard() {
                   onClick={() => setAsterOpen((v) => !v)}
                   className="w-full text-left"
                 >
-                  <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #7c2d12 6%, transparent)" }}>
-                    <ExchangeIcon exchange="aster" size={32} />
+                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #7c2d12 6%, transparent)" }}>
+                    <ExchangeIcon exchange="aster" size={28} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">AsterDex</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
@@ -2001,7 +2026,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   {total != null && (
-                    <div className="px-4 pb-3 pt-1" style={{ background: "color-mix(in srgb, #7c2d12 6%, transparent)" }}>
+                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #7c2d12 6%, transparent)" }}>
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
                       </div>
@@ -2060,8 +2085,8 @@ export default function Dashboard() {
                   onClick={() => setGateOpen((v) => !v)}
                   className="w-full text-left"
                 >
-                  <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #1554b8 6%, transparent)" }}>
-                    <ExchangeIcon exchange="gate" size={32} />
+                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #1554b8 6%, transparent)" }}>
+                    <ExchangeIcon exchange="gate" size={28} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">Gate.io</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
@@ -2078,7 +2103,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   {total != null && (
-                    <div className="px-4 pb-3 pt-1" style={{ background: "color-mix(in srgb, #1554b8 6%, transparent)" }}>
+                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #1554b8 6%, transparent)" }}>
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
                       </div>
@@ -2137,8 +2162,8 @@ export default function Dashboard() {
                   onClick={() => setKucoinOpen((v) => !v)}
                   className="w-full text-left"
                 >
-                  <div className="flex items-center gap-3 px-4 py-3" style={{ background: "color-mix(in srgb, #1b8a5a 6%, transparent)" }}>
-                    <ExchangeIcon exchange="kucoin" size={32} />
+                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #1b8a5a 6%, transparent)" }}>
+                    <ExchangeIcon exchange="kucoin" size={28} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-none">KuCoin</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
@@ -2155,7 +2180,7 @@ export default function Dashboard() {
                     </div>
                   </div>
                   {total != null && (
-                    <div className="px-4 pb-3 pt-1" style={{ background: "color-mix(in srgb, #1b8a5a 6%, transparent)" }}>
+                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #1b8a5a 6%, transparent)" }}>
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
                       </div>
