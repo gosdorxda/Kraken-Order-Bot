@@ -1073,7 +1073,7 @@ type RowPanel = "logs" | "fills" | null;
  * Logo exchange dari /public/icons/exchanges/<exchange>.png.
  * Kalau file belum di-upload, fallback ke tag huruf berwarna.
  */
-function ExchangeIcon({ exchange, size = 20 }: { exchange: string; size?: number }) {
+export function ExchangeIcon({ exchange, size = 20 }: { exchange: string; size?: number }) {
   const ex = EXCHANGE_TAG[exchange] ?? EXCHANGE_TAG["kraken"];
   const [failed, setFailed] = useState(false);
   const src = `${import.meta.env.BASE_URL}icons/exchanges/${exchange}.png`;
@@ -1761,49 +1761,47 @@ export default function Dashboard() {
             const total = usd ? parseFloat(usd.balance) : null;
             const freePct = (total && total > 0 && free != null) ? (free / total) * 100 : 100;
             return (
-              <div className="bg-card border border-border rounded-xl overflow-hidden">
-                {/* Clickable header */}
+              <div
+                className={`rounded-xl overflow-hidden border transition-colors ${
+                  exchangeFilter === "kraken"
+                    ? "border-emerald-500/60 bg-emerald-500/[0.07]"
+                    : "border-border bg-card"
+                }`}
+              >
+                <div className="h-1" style={{ background: exchangeFilter === "kraken" ? "#34d399" : "#7c3aed" }} />
                 <button
                   type="button"
                   onClick={() => setExchangeFilter((f) => (f === "kraken" ? "all" : "kraken"))}
                   title={exchangeFilter === "kraken" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Kraken"}
-                  className="w-full text-left"
+                  className="w-full text-left p-3"
                 >
-                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #7c3aed 6%, transparent)" }}>
-                    <ExchangeIcon exchange="kraken" size={28} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold leading-none">Kraken</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
-                    </div>
+                  <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      {total != null && (
-                        <span className="font-mono text-sm font-semibold tabular-nums">
-                          <span className="text-[11px] text-muted-foreground">$</span>
-                          {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      )}
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {exchangeFilter === "kraken" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
+                      <ExchangeIcon exchange="kraken" size={22} />
+                      <span className="text-xs font-semibold">Kraken</span>
                     </div>
+                    {exchangeFilter === "kraken"
+                      ? <X className="w-3.5 h-3.5 text-emerald-400" />
+                      : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                   </div>
-                  {/* Progress bar — always visible */}
                   {total != null && (
-                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #7c3aed 6%, transparent)" }}>
-                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                    <>
+                      <p className={`mt-1.5 font-mono text-xl font-bold tabular-nums ${exchangeFilter === "kraken" ? "text-emerald-400" : ""}`}>
+                        ${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <p className="mt-1 text-[10px] text-muted-foreground">
+                        bebas <span className="text-emerald-500 font-mono">{free != null ? `$${free.toFixed(2)}` : "—"}</span>
+                        {used != null && used > 0 && <> · <span className="text-amber-500 font-mono">${used.toFixed(2)}</span> tertahan</>}
+                      </p>
+                      <div className="mt-2">
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[11px] text-emerald-500 font-medium">bebas {free != null ? `$${free.toFixed(2)}` : "—"}</span>
-                        {used != null && used > 0 && (
-                          <><span className="text-[11px] text-muted-foreground/50">·</span>
-                          <span className="text-[11px] text-amber-500 font-medium">pakai ${used.toFixed(2)}</span></>
-                        )}
-                      </div>
-                      <ExchangeBotBadges exchange="kraken" bots={bots} />
-                    </div>
+                      <div className="mt-2"><ExchangeBotBadges exchange="kraken" bots={bots} /></div>
+                    </>
                   )}
                 </button>
-                {/* Collapsible detail */}
               </div>
             );
           })()}
@@ -1816,49 +1814,47 @@ export default function Dashboard() {
             const total   = avail != null && frozen != null ? avail + frozen : null;
             const freePct = (total && total > 0 && avail != null) ? (avail / total) * 100 : 100;
             return (
-              <div className="bg-card border border-border rounded-xl overflow-hidden">
-                {/* Clickable header */}
+              <div
+                className={`rounded-xl overflow-hidden border transition-colors ${
+                  exchangeFilter === "xt"
+                    ? "border-emerald-500/60 bg-emerald-500/[0.07]"
+                    : "border-border bg-card"
+                }`}
+              >
+                <div className="h-1" style={{ background: exchangeFilter === "xt" ? "#34d399" : "#0ea5e9" }} />
                 <button
                   type="button"
                   onClick={() => setExchangeFilter((f) => (f === "xt" ? "all" : "xt"))}
-                  title={exchangeFilter === "xt" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Xt"}
-                  className="w-full text-left"
+                  title={exchangeFilter === "xt" ? "Klik untuk hapus filter" : "Tampilkan hanya bot XT.com"}
+                  className="w-full text-left p-3"
                 >
-                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #0ea5e9 6%, transparent)" }}>
-                    <ExchangeIcon exchange="xt" size={28} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold leading-none">XT.com</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
-                    </div>
+                  <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      {total != null && (
-                        <span className="font-mono text-sm font-semibold tabular-nums">
-                          <span className="text-[11px] text-muted-foreground">$</span>
-                          {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      )}
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {exchangeFilter === "xt" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
+                      <ExchangeIcon exchange="xt" size={22} />
+                      <span className="text-xs font-semibold">XT.com</span>
                     </div>
+                    {exchangeFilter === "xt"
+                      ? <X className="w-3.5 h-3.5 text-emerald-400" />
+                      : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                   </div>
-                  {/* Progress bar — always visible */}
                   {total != null && (
-                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #0ea5e9 6%, transparent)" }}>
-                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                    <>
+                      <p className={`mt-1.5 font-mono text-xl font-bold tabular-nums ${exchangeFilter === "xt" ? "text-emerald-400" : ""}`}>
+                        ${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <p className="mt-1 text-[10px] text-muted-foreground">
+                        bebas <span className="text-emerald-500 font-mono">{avail != null ? `$${avail.toFixed(2)}` : "—"}</span>
+                        {frozen != null && frozen > 0 && <> · <span className="text-amber-500 font-mono">${frozen.toFixed(2)}</span> tertahan</>}
+                      </p>
+                      <div className="mt-2">
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[11px] text-emerald-500 font-medium">bebas {avail != null ? `$${avail.toFixed(2)}` : "—"}</span>
-                        {frozen != null && frozen > 0 && (
-                          <><span className="text-[11px] text-muted-foreground/50">·</span>
-                          <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
-                        )}
-                      </div>
-                      <ExchangeBotBadges exchange="xt" bots={bots} />
-                    </div>
+                      <div className="mt-2"><ExchangeBotBadges exchange="xt" bots={bots} /></div>
+                    </>
                   )}
                 </button>
-                {/* Collapsible detail */}
               </div>
             );
           })()}
@@ -1871,44 +1867,45 @@ export default function Dashboard() {
             const total   = avail != null && frozen != null ? avail + frozen : null;
             const freePct = (total && total > 0 && avail != null) ? (avail / total) * 100 : 100;
             return (
-              <div className="bg-card border border-border rounded-xl overflow-hidden">
+              <div
+                className={`rounded-xl overflow-hidden border transition-colors ${
+                  exchangeFilter === "mexc"
+                    ? "border-emerald-500/60 bg-emerald-500/[0.07]"
+                    : "border-border bg-card"
+                }`}
+              >
+                <div className="h-1" style={{ background: exchangeFilter === "mexc" ? "#34d399" : "#0f766e" }} />
                 <button
                   type="button"
                   onClick={() => setExchangeFilter((f) => (f === "mexc" ? "all" : "mexc"))}
-                  title={exchangeFilter === "mexc" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Mexc"}
-                  className="w-full text-left"
+                  title={exchangeFilter === "mexc" ? "Klik untuk hapus filter" : "Tampilkan hanya bot MEXC"}
+                  className="w-full text-left p-3"
                 >
-                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #0f766e 6%, transparent)" }}>
-                    <ExchangeIcon exchange="mexc" size={28} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold leading-none">MEXC</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
-                    </div>
+                  <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      {total != null && (
-                        <span className="font-mono text-sm font-semibold tabular-nums">
-                          <span className="text-[11px] text-muted-foreground">$</span>
-                          {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      )}
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {exchangeFilter === "mexc" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
+                      <ExchangeIcon exchange="mexc" size={22} />
+                      <span className="text-xs font-semibold">MEXC</span>
                     </div>
+                    {exchangeFilter === "mexc"
+                      ? <X className="w-3.5 h-3.5 text-emerald-400" />
+                      : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                   </div>
                   {total != null && (
-                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #0f766e 6%, transparent)" }}>
-                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                    <>
+                      <p className={`mt-1.5 font-mono text-xl font-bold tabular-nums ${exchangeFilter === "mexc" ? "text-emerald-400" : ""}`}>
+                        ${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <p className="mt-1 text-[10px] text-muted-foreground">
+                        bebas <span className="text-emerald-500 font-mono">{avail != null ? `$${avail.toFixed(2)}` : "—"}</span>
+                        {frozen != null && frozen > 0 && <> · <span className="text-amber-500 font-mono">${frozen.toFixed(2)}</span> tertahan</>}
+                      </p>
+                      <div className="mt-2">
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[11px] text-emerald-500 font-medium">bebas {avail != null ? `${avail.toFixed(2)}` : "—"}</span>
-                        {frozen != null && frozen > 0 && (
-                          <><span className="text-[11px] text-muted-foreground/50">·</span>
-                          <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
-                        )}
-                      </div>
-                      <ExchangeBotBadges exchange="mexc" bots={bots} />
-                    </div>
+                      <div className="mt-2"><ExchangeBotBadges exchange="mexc" bots={bots} /></div>
+                    </>
                   )}
                 </button>
               </div>
@@ -1923,44 +1920,45 @@ export default function Dashboard() {
             const total   = avail != null && frozen != null ? avail + frozen : null;
             const freePct = (total && total > 0 && avail != null) ? (avail / total) * 100 : 100;
             return (
-              <div className="bg-card border border-border rounded-xl overflow-hidden">
+              <div
+                className={`rounded-xl overflow-hidden border transition-colors ${
+                  exchangeFilter === "aster"
+                    ? "border-emerald-500/60 bg-emerald-500/[0.07]"
+                    : "border-border bg-card"
+                }`}
+              >
+                <div className="h-1" style={{ background: exchangeFilter === "aster" ? "#34d399" : "#7c2d12" }} />
                 <button
                   type="button"
                   onClick={() => setExchangeFilter((f) => (f === "aster" ? "all" : "aster"))}
                   title={exchangeFilter === "aster" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Aster"}
-                  className="w-full text-left"
+                  className="w-full text-left p-3"
                 >
-                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #7c2d12 6%, transparent)" }}>
-                    <ExchangeIcon exchange="aster" size={28} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold leading-none">AsterDex</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
-                    </div>
+                  <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      {total != null && (
-                        <span className="font-mono text-sm font-semibold tabular-nums">
-                          <span className="text-[11px] text-muted-foreground">$</span>
-                          {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      )}
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {exchangeFilter === "aster" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
+                      <ExchangeIcon exchange="aster" size={22} />
+                      <span className="text-xs font-semibold">Aster</span>
                     </div>
+                    {exchangeFilter === "aster"
+                      ? <X className="w-3.5 h-3.5 text-emerald-400" />
+                      : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                   </div>
                   {total != null && (
-                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #7c2d12 6%, transparent)" }}>
-                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                    <>
+                      <p className={`mt-1.5 font-mono text-xl font-bold tabular-nums ${exchangeFilter === "aster" ? "text-emerald-400" : ""}`}>
+                        ${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <p className="mt-1 text-[10px] text-muted-foreground">
+                        bebas <span className="text-emerald-500 font-mono">{avail != null ? `$${avail.toFixed(2)}` : "—"}</span>
+                        {frozen != null && frozen > 0 && <> · <span className="text-amber-500 font-mono">${frozen.toFixed(2)}</span> tertahan</>}
+                      </p>
+                      <div className="mt-2">
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[11px] text-emerald-500 font-medium">bebas {avail != null ? `${avail.toFixed(2)}` : "—"}</span>
-                        {frozen != null && frozen > 0 && (
-                          <><span className="text-[11px] text-muted-foreground/50">·</span>
-                          <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
-                        )}
-                      </div>
-                      <ExchangeBotBadges exchange="aster" bots={bots} />
-                    </div>
+                      <div className="mt-2"><ExchangeBotBadges exchange="aster" bots={bots} /></div>
+                    </>
                   )}
                 </button>
               </div>
@@ -1975,44 +1973,45 @@ export default function Dashboard() {
             const total   = avail != null && frozen != null ? avail + frozen : null;
             const freePct = (total && total > 0 && avail != null) ? (avail / total) * 100 : 100;
             return (
-              <div className="bg-card border border-border rounded-xl overflow-hidden">
+              <div
+                className={`rounded-xl overflow-hidden border transition-colors ${
+                  exchangeFilter === "gate"
+                    ? "border-emerald-500/60 bg-emerald-500/[0.07]"
+                    : "border-border bg-card"
+                }`}
+              >
+                <div className="h-1" style={{ background: exchangeFilter === "gate" ? "#34d399" : "#1554b8" }} />
                 <button
                   type="button"
                   onClick={() => setExchangeFilter((f) => (f === "gate" ? "all" : "gate"))}
-                  title={exchangeFilter === "gate" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Gate"}
-                  className="w-full text-left"
+                  title={exchangeFilter === "gate" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Gate.io"}
+                  className="w-full text-left p-3"
                 >
-                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #1554b8 6%, transparent)" }}>
-                    <ExchangeIcon exchange="gate" size={28} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold leading-none">Gate.io</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
-                    </div>
+                  <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      {total != null && (
-                        <span className="font-mono text-sm font-semibold tabular-nums">
-                          <span className="text-[11px] text-muted-foreground">$</span>
-                          {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      )}
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {exchangeFilter === "gate" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
+                      <ExchangeIcon exchange="gate" size={22} />
+                      <span className="text-xs font-semibold">Gate.io</span>
                     </div>
+                    {exchangeFilter === "gate"
+                      ? <X className="w-3.5 h-3.5 text-emerald-400" />
+                      : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                   </div>
                   {total != null && (
-                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #1554b8 6%, transparent)" }}>
-                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                    <>
+                      <p className={`mt-1.5 font-mono text-xl font-bold tabular-nums ${exchangeFilter === "gate" ? "text-emerald-400" : ""}`}>
+                        ${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <p className="mt-1 text-[10px] text-muted-foreground">
+                        bebas <span className="text-emerald-500 font-mono">{avail != null ? `$${avail.toFixed(2)}` : "—"}</span>
+                        {frozen != null && frozen > 0 && <> · <span className="text-amber-500 font-mono">${frozen.toFixed(2)}</span> tertahan</>}
+                      </p>
+                      <div className="mt-2">
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[11px] text-emerald-500 font-medium">bebas {avail != null ? `${avail.toFixed(2)}` : "—"}</span>
-                        {frozen != null && frozen > 0 && (
-                          <><span className="text-[11px] text-muted-foreground/50">·</span>
-                          <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
-                        )}
-                      </div>
-                      <ExchangeBotBadges exchange="gate" bots={bots} />
-                    </div>
+                      <div className="mt-2"><ExchangeBotBadges exchange="gate" bots={bots} /></div>
+                    </>
                   )}
                 </button>
               </div>
@@ -2027,44 +2026,45 @@ export default function Dashboard() {
             const total   = avail != null && frozen != null ? avail + frozen : null;
             const freePct = (total && total > 0 && avail != null) ? (avail / total) * 100 : 100;
             return (
-              <div className="bg-card border border-border rounded-xl overflow-hidden">
+              <div
+                className={`rounded-xl overflow-hidden border transition-colors ${
+                  exchangeFilter === "kucoin"
+                    ? "border-emerald-500/60 bg-emerald-500/[0.07]"
+                    : "border-border bg-card"
+                }`}
+              >
+                <div className="h-1" style={{ background: exchangeFilter === "kucoin" ? "#34d399" : "#1b8a5a" }} />
                 <button
                   type="button"
                   onClick={() => setExchangeFilter((f) => (f === "kucoin" ? "all" : "kucoin"))}
-                  title={exchangeFilter === "kucoin" ? "Klik untuk hapus filter" : "Tampilkan hanya bot Kucoin"}
-                  className="w-full text-left"
+                  title={exchangeFilter === "kucoin" ? "Klik untuk hapus filter" : "Tampilkan hanya bot KuCoin"}
+                  className="w-full text-left p-3"
                 >
-                  <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "color-mix(in srgb, #1b8a5a 6%, transparent)" }}>
-                    <ExchangeIcon exchange="kucoin" size={28} />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold leading-none">KuCoin</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Saldo akun</p>
-                    </div>
+                  <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      {total != null && (
-                        <span className="font-mono text-sm font-semibold tabular-nums">
-                          <span className="text-[11px] text-muted-foreground">$</span>
-                          {total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                        </span>
-                      )}
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_5px_1px_#34d39980]" />
-                      {exchangeFilter === "kucoin" ? <X className="w-3.5 h-3.5 text-primary" /> : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
+                      <ExchangeIcon exchange="kucoin" size={22} />
+                      <span className="text-xs font-semibold">KuCoin</span>
                     </div>
+                    {exchangeFilter === "kucoin"
+                      ? <X className="w-3.5 h-3.5 text-emerald-400" />
+                      : <Filter className="w-3.5 h-3.5 text-muted-foreground/70" />}
                   </div>
                   {total != null && (
-                    <div className="px-3 pb-2.5 pt-1" style={{ background: "color-mix(in srgb, #1b8a5a 6%, transparent)" }}>
-                      <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                        <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                    <>
+                      <p className={`mt-1.5 font-mono text-xl font-bold tabular-nums ${exchangeFilter === "kucoin" ? "text-emerald-400" : ""}`}>
+                        ${total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </p>
+                      <p className="mt-1 text-[10px] text-muted-foreground">
+                        bebas <span className="text-emerald-500 font-mono">{avail != null ? `$${avail.toFixed(2)}` : "—"}</span>
+                        {frozen != null && frozen > 0 && <> · <span className="text-amber-500 font-mono">${frozen.toFixed(2)}</span> tertahan</>}
+                      </p>
+                      <div className="mt-2">
+                        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                          <div className="h-full rounded-full bg-emerald-500 transition-all duration-500" style={{ width: `${freePct}%` }} />
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <span className="text-[11px] text-emerald-500 font-medium">bebas {avail != null ? `${avail.toFixed(2)}` : "—"}</span>
-                        {frozen != null && frozen > 0 && (
-                          <><span className="text-[11px] text-muted-foreground/50">·</span>
-                          <span className="text-[11px] text-amber-500 font-medium">frozen ${frozen.toFixed(2)}</span></>
-                        )}
-                      </div>
-                      <ExchangeBotBadges exchange="kucoin" bots={bots} />
-                    </div>
+                      <div className="mt-2"><ExchangeBotBadges exchange="kucoin" bots={bots} /></div>
+                    </>
                   )}
                 </button>
               </div>
