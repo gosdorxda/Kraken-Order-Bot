@@ -47,14 +47,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogContentNoClose, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
 import { getToken } from "@/lib/auth";
 import {
   Play, Square, Plus, Trash2, Settings2, AlertCircle, CheckCircle2, Info,
   Loader2, TrendingUp, ArrowUpDown, AlertTriangle, ChevronDown, ChevronUp,
-  ShieldAlert, OctagonX, Search, X, Wand2, Filter, LayoutGrid, List as ListIcon, ExternalLink, RefreshCw,
+  ShieldAlert, OctagonX, Search, X, Wand2, Filter, LayoutGrid, List as ListIcon, ExternalLink,
 } from "lucide-react";
 import { useEnabledExchanges, useBotLayout, type ExchangeId } from "@/lib/preferences";
 import { touchBot, getTouchOrder } from "@/lib/botOrder";
@@ -971,12 +971,12 @@ function PairExternalLink({ exchange, pair }: { exchange: string; pair: string }
 /** Tipe exchange yang dikenali endpoint orderbook. */
 type OrderBookExchange = "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin";
 
-/** Modal order book 10 baris — fetch HANYA saat dibuka (enabled: open). */
+/** Modal order book 10 baris — fetch SEKALI saat dibuka, tanpa auto-refresh. */
 function OrderBookModal({ open, onClose, exchange, pair }: { open: boolean; onClose: () => void; exchange: string; pair: string }) {
   const obExchange = (["kraken", "xt", "mexc", "aster", "gate", "kucoin"].includes(exchange) ? exchange : "kraken") as OrderBookExchange;
-  const { data, isLoading, isFetching, refetch } = useGetOrderBook(
+  const { data, isLoading } = useGetOrderBook(
     { pair, exchange: obExchange },
-    { query: { enabled: open, refetchInterval: open ? 5000 : false, queryKey: getGetOrderBookQueryKey({ pair, exchange: obExchange }) } }
+    { query: { enabled: open, refetchInterval: false, refetchOnWindowFocus: false, staleTime: 0, queryKey: getGetOrderBookQueryKey({ pair, exchange: obExchange }) } }
   );
 
   const fmt = (v: string, dp: number) => parseFloat(v).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
@@ -992,29 +992,16 @@ function OrderBookModal({ open, onClose, exchange, pair }: { open: boolean; onCl
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-md">
+      <DialogContentNoClose className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center justify-between gap-2">
-            <span className="font-mono">Order Book — {pair}</span>
-            <button
-              type="button"
-              onClick={() => refetch()}
-              disabled={isFetching}
-              className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary"
-              title="Muat ulang"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
-            </button>
-          </DialogTitle>
-          <DialogDescription className="flex items-center gap-2">
-            <span>10 level bid &amp; ask teratas</span>
-            <span className="text-[10px] text-muted-foreground/70">· refresh tiap 5 detik</span>
-          </DialogDescription>
+          <DialogTitle className="font-mono">Order Book — {pair}</DialogTitle>
+          <DialogDescription>10 level bid &amp; ask teratas</DialogDescription>
         </DialogHeader>
 
         {isLoading ? (
-          <div className="space-y-1.5 py-2">
-            {Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="h-6 w-full" />)}
+          <div className="flex flex-col items-center justify-center gap-2 py-10">
+            <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+            <p className="text-xs text-muted-foreground">Memuat order book…</p>
           </div>
         ) : !data ? (
           <p className="text-sm text-muted-foreground text-center py-8">Tidak ada data order book.</p>
@@ -1068,7 +1055,7 @@ function OrderBookModal({ open, onClose, exchange, pair }: { open: boolean; onCl
             </div>
           </div>
         )}
-      </DialogContent>
+      </DialogContentNoClose>
     </Dialog>
   );
 }
