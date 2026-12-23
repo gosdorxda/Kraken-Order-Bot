@@ -54,7 +54,7 @@ import { getToken } from "@/lib/auth";
 import {
   Play, Square, Plus, Trash2, Settings2, AlertCircle, CheckCircle2, Info,
   Loader2, TrendingUp, ArrowUpDown, AlertTriangle, ChevronDown, ChevronUp,
-  ShieldAlert, OctagonX, Search, X, Wand2, Filter, LayoutGrid, List as ListIcon, ExternalLink,
+  ShieldAlert, OctagonX, Search, X, Wand2, Filter, LayoutGrid, List as ListIcon, ExternalLink, RefreshCw,
 } from "lucide-react";
 import { useEnabledExchanges, useBotLayout, type ExchangeId } from "@/lib/preferences";
 import { touchBot, getTouchOrder } from "@/lib/botOrder";
@@ -968,6 +968,111 @@ function PairExternalLink({ exchange, pair }: { exchange: string; pair: string }
   );
 }
 
+/** Tipe exchange yang dikenali endpoint orderbook. */
+type OrderBookExchange = "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin";
+
+/** Modal order book 10 baris — fetch HANYA saat dibuka (enabled: open). */
+function OrderBookModal({ open, onClose, exchange, pair }: { open: boolean; onClose: () => void; exchange: string; pair: string }) {
+  const obExchange = (["kraken", "xt", "mexc", "aster", "gate", "kucoin"].includes(exchange) ? exchange : "kraken") as OrderBookExchange;
+  const { data, isLoading, isFetching, refetch } = useGetOrderBook(
+    { pair, exchange: obExchange },
+    { query: { enabled: open, refetchInterval: open ? 5000 : false, queryKey: getGetOrderBookQueryKey({ pair, exchange: obExchange }) } }
+  );
+
+  const fmt = (v: string, dp: number) => parseFloat(v).toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const priceDp = (raw: string | undefined) => {
+    if (!raw) return 6;
+    const parts = raw.split(".");
+    return parts.length > 1 ? parts[1]!.length : 0;
+  };
+  const dp = priceDp(data?.bids?.[0]?.price ?? data?.asks?.[0]?.price);
+
+  const row = "grid grid-cols-[1fr_1fr_1fr] gap-2 px-3 py-1.5 font-mono text-xs tabular-nums items-center";
+  const head = "text-[10px] uppercase tracking-wider text-muted-foreground font-medium";
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center justify-between gap-2">
+            <span className="font-mono">Order Book — {pair}</span>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary"
+              title="Muat ulang"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? "animate-spin" : ""}`} />
+            </button>
+          </DialogTitle>
+          <DialogDescription className="flex items-center gap-2">
+            <span>10 level bid &amp; ask teratas</span>
+            <span className="text-[10px] text-muted-foreground/70">· refresh tiap 5 detik</span>
+          </DialogDescription>
+        </DialogHeader>
+
+        {isLoading ? (
+          <div className="space-y-1.5 py-2">
+            {Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="h-6 w-full" />)}
+          </div>
+        ) : !data ? (
+          <p className="text-sm text-muted-foreground text-center py-8">Tidak ada data order book.</p>
+        ) : (
+          <div className="space-y-3">
+            <div className="grid grid-cols-[1fr_1fr_1fr] gap-2 px-3">
+              <span className={head}>Harga</span>
+              <span className={`${head} text-right`}>Jumlah</span>
+              <span className={`${head} text-right`}>Total</span>
+            </div>
+
+            {/* Asks (merah) — termurah di bawah, mendekati harga tengah */}
+            <div className="rounded-lg border border-border overflow-hidden">
+              {data.asks.slice(0, 10).reverse().map((a, i) => {
+                const p = parseFloat(a.price), q = parseFloat(a.volume);
+                const pct = 35 + i * 5;
+                return (
+                  <div key={`a-${i}`} className={`${row} relative`}>
+                    <div className="absolute inset-y-0 right-0 bg-red-500/10" style={{ width: `${pct}%` }} />
+                    <span className="relative text-red-400">{fmt(a.price, dp)}</span>
+                    <span className="relative text-right text-foreground">{fmt(a.volume, 6).replace(/\.?0+$/, "")}</span>
+                    <span className="relative text-right text-muted-foreground">${(p * q).toFixed(2)}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Harga tengah */}
+            <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              <span className="font-mono font-semibold text-foreground">
+                {data.bids[0] ? fmt(data.bids[0].price, dp) : "—"}
+              </span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
+
+            {/* Bids (hijau) — termahal di atas */}
+            <div className="rounded-lg border border-border overflow-hidden">
+              {data.bids.slice(0, 10).map((b, i) => {
+                const p = parseFloat(b.price), q = parseFloat(b.volume);
+                const pct = 35 + (9 - i) * 5;
+                return (
+                  <div key={`b-${i}`} className={`${row} relative`}>
+                    <div className="absolute inset-y-0 right-0 bg-emerald-500/10" style={{ width: `${pct}%` }} />
+                    <span className="relative text-emerald-400">{fmt(b.price, dp)}</span>
+                    <span className="relative text-right text-foreground">{fmt(b.volume, 6).replace(/\.?0+$/, "")}</span>
+                    <span className="relative text-right text-muted-foreground">${(p * q).toFixed(2)}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // --- Bot card -----------------------------------------------------------------
 
 type ExpandPanel = "logs" | "fills" | null;
@@ -979,6 +1084,7 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
   const stopBot = useStopBot();
   const deleteBot = useDeleteBot();
   const [panel, setPanel] = useState<ExpandPanel>(null);
+  const [orderBookOpen, setOrderBookOpen] = useState(false);
 
   const { id, config, status } = bot;
   const paused = isPausedAtMax(bot);
@@ -1093,7 +1199,25 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
           <p className="font-mono text-sm font-semibold text-amber-400/80 leading-tight">{lockedUsd != null ? `~${lockedUsd}` : "—"}</p>
         </div>
         <BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} />
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); setOrderBookOpen(true); }}
+          className="col-span-2 border-t border-border/30 pt-2 mt-0.5 flex items-center justify-between gap-2 text-left hover:text-primary transition-colors"
+          title="Buka order book 10 level"
+        >
+          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Order Book</span>
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary">
+            Lihat <ChevronDown className="w-3 h-3" />
+          </span>
+        </button>
       </div>
+
+      <OrderBookModal
+        open={orderBookOpen}
+        onClose={() => setOrderBookOpen(false)}
+        exchange={config.exchange ?? "kraken"}
+        pair={config.pair}
+      />
 
       {/* Last action */}
       {status.lastAction && (
