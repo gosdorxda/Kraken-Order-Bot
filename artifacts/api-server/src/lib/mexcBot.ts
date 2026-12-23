@@ -252,6 +252,13 @@ export class MexcBot {
         }
       }
 
+      // ─── Mode PRO: ikuti tembok bid (MEXC) ────────────────────────────────────
+      if (this.config.strategy === "pro") {
+        await this.runProCycle(book, tickNum, maxPriceNum, topBidPriceNum);
+        this.consecutiveErrors = 0;
+        return;
+      }
+
       if (this.currentOrderId && myOrderIsAtTop) {
         // Step-down: move order down if there's a gap
         const secondBid = book.bids[1];
@@ -450,6 +457,105 @@ export class MexcBot {
     const price = this.currentOrderPrice ?? "0";
     this.addLog("success", `Order ${this.currentOrderId} partial fill ${newQty} (order masih open)`, { price, executedQty: executedQty });
     this.recordFill(this.currentOrderId, price, cleanQty(newQty), true);
+  }
+
+  /**
+   * Mode PRO — ikuti tembok bid (wall).
+   *
+   * Aturan (disepakati bersama pemilik proyek):
+   *  1. Buang volume order kita sendiri dari depth (supaya order sendiri
+   *     tidak terbaca sebagai tembok → loop naik).
+   *  2. Tembok = level bid dengan volume >= wallThreshold yang harganya ada di
+   *     rentang [minBidPrice, maxBidPrice].
+   *  3. Kalau ada tembok → pasang 1 tick di atas tembok TERATAS (terdekat ke
+   *     harga pasar), dibatasi maksimal maxBidPrice.
+   *  4. Kalau tidak ada tembok → duduk di minBidPrice.
+   *  5. Saat di-outbid: TIDAK ikut menaikkan (posisi ditentukan tembok).
+   *  6. Tembok bergerak ke mana pun dalam rentang → ikut pindah.
+   *  7. One-shot & circuit breaker tetap berlaku (ditangani runCycle).
+   */
+  private async runProCycle(
+    book: { bids: Array<{ price: string; volume: string }>; asks: Array<{ price: string; volume: string }> },
+    tickNum: number,
+    maxNum: number,
+    topBidPriceNum: number
+  ): Promise<void> {
+    const minNum = parseFloat(this.config.minBidPrice ?? "");
+    const threshold = parseFloat(this.config.wallThreshold ?? "");
+
+    if (!isFinite(minNum) || minNum <= 0 || !isFinite(threshold) || threshold <= 0) {
+      this.addLog("warn", "Mode pro: minBidPrice / wallThreshold belum valid — siklus dilewati.");
+      return;
+    }
+    if (minNum >= maxNum) {
+      this.addLog("warn", "Mode pro: minBidPrice harus lebih kecil dari maxBidPrice — siklus dilewati.");
+      return;
+    }
+
+    // 1. Buang volume order sendiri dari depth.
+    const myPriceStr = this.currentOrderPrice;
+    const myVol = this.currentOrderVolume != null ? parseFloat(this.currentOrderVolume) : 0;
+    const levels = book.bids.map((l) => {
+      let vol = parseFloat(l.volume) || 0;
+      const price = parseFloat(l.price);
+      if (myPriceStr != null && myVol > 0 && Math.abs(price - parseFloat(myPriceStr)) < 1e-12) {
+        vol = Math.max(0, vol - myVol);
+      }
+      return { price, vol };
+    });
+
+    // 2. Tembok di rentang [min, max].
+    const walls = levels.filter((l) => l.vol >= threshold && l.price >= minNum && l.price <= maxNum);
+
+    // 3 & 4. Tentukan harga target.
+    let targetNum: number;
+    let reason: string;
+    if (walls.length > 0) {
+      const topWall = Math.max(...walls.map((w) => w.price));
+      targetNum = Math.min(topWall + tickNum, maxNum);
+      reason = `tembok ${walls.length} level, teratas di ${topWall}`;
+    } else {
+      targetNum = minNum;
+      reason = "tanpa tembok → min bid";
+    }
+    targetNum = Math.max(targetNum, minNum);
+
+    const dp = this.effectivePriceDecimals();
+    const target = targetNum.toFixed(dp);
+
+    // Info posisi untuk UI.
+    const myPriceNum = this.currentOrderPrice != null ? parseFloat(this.currentOrderPrice) : null;
+    this.topBidOwner = myPriceNum != null && myPriceNum >= topBidPriceNum ? "bot" : "other";
+
+    // Sudah di posisi target → diam.
+    if (this.currentOrderId && this.currentOrderPrice === target) {
+      this.setLastAction(`Pro: bertahan di ${target}`);
+      return;
+    }
+
+    // Pindah posisi: cancel order lama (deteksi fill dulu), lalu pasang baru.
+    if (this.currentOrderId) {
+      const prev = this.currentOrderPrice;
+      const wasFilled = await this.cancelTrackedOrder();
+      this.currentOrderId = null;
+      this.currentOrderPrice = null;
+      this.currentOrderVolume = null;
+      this.recordedFillQty = 0;
+      if (wasFilled) {
+        this.setLastAction("Order terisi saat pindah posisi (pro) — fill dicatat");
+        return;
+      }
+      this.addLog("info", `Pro: pindah ${prev} → ${target} (${reason})`);
+    } else {
+      this.addLog("info", `Pro: pasang di ${target} (${reason})`);
+    }
+
+    const orderId = await this.client.placeOrder(this.config.pair, target, this.config.orderSize);
+    this.currentOrderId = orderId;
+    this.currentOrderPrice = target;
+    this.currentOrderVolume = this.config.orderSize;
+    this.recordedFillQty = 0;
+    this.setLastAction(`Pro: order di ${target}`);
   }
 
   private effectivePriceDecimals(): number {

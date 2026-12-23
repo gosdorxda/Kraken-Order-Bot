@@ -13,6 +13,18 @@ export interface BotConfig {
   holdAtMax?: boolean;
   maxConsecutiveErrors: number;
   exchange?: "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin";
+  /**
+   * Strategi bot:
+   *  - "default": top-of-book — pasang 1 tick di atas bid tertinggi.
+   *  - "pro": ikuti tembok bid (wall). Pasang 1 tick di atas tembok TERATAS yang
+   *           berada di rentang [minBidPrice, maxBidPrice]; tanpa tembok →
+   *           duduk di minBidPrice. Saat ini hanya didukung MEXC.
+   */
+  strategy?: "default" | "pro";
+  /** Mode pro: harga bid terendah yang boleh dipasang. */
+  minBidPrice?: string;
+  /** Mode pro: volume minimum level bid untuk dianggap tembok (coin). */
+  wallThreshold?: string;
 }
 
 export interface BotLog {

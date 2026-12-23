@@ -83,6 +83,7 @@ const PAIR_RULES: Record<string, { pattern: RegExp; hint: string }> = {
 
 const configSchema = z.object({
   exchange: z.enum(["kraken", "xt", "mexc", "aster", "gate", "kucoin"]).default("kraken"),
+  strategy: z.enum(["default", "pro"]).default("default"),
   pair: z.string().min(1, "Trading pair wajib diisi"),
   orderSize: z.string().min(1, "Jumlah coin wajib diisi"),
   maxBidPrice: z.string().min(1, "Max bid price wajib diisi"),
@@ -91,17 +92,34 @@ const configSchema = z.object({
   oneShotMode: z.boolean().default(false),
   holdAtMax: z.boolean().default(false),
   maxConsecutiveErrors: z.coerce.number().min(1).max(20).default(5),
+  // Mode pro (MEXC)
+  minBidPrice: z.string().optional(),
+  wallThreshold: z.string().optional(),
 }).superRefine((data, ctx) => {
   if (!data.pair) return;
   const rule = PAIR_RULES[data.exchange];
   if (rule && !rule.pattern.test(data.pair)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: rule.hint, path: ["pair"] });
   }
+  if (data.strategy === "pro") {
+    if (!data.minBidPrice || parseFloat(data.minBidPrice) <= 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Min bid wajib diisi untuk mode pro", path: ["minBidPrice"] });
+    }
+    if (!data.wallThreshold || parseFloat(data.wallThreshold) <= 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Ambang tembok wajib diisi untuk mode pro", path: ["wallThreshold"] });
+    }
+    const min = parseFloat(data.minBidPrice ?? "");
+    const max = parseFloat(data.maxBidPrice);
+    if (isFinite(min) && isFinite(max) && min >= max) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Min bid harus lebih kecil dari max bid", path: ["minBidPrice"] });
+    }
+  }
 });
 type ConfigForm = z.infer<typeof configSchema>;
 
 const DEFAULT_VALUES: ConfigForm = {
   exchange: "kraken",
+  strategy: "default",
   pair: "",
   orderSize: "0.001",
   maxBidPrice: "",      // dikosongkan — akan diisi otomatis dari top bid live
@@ -110,6 +128,8 @@ const DEFAULT_VALUES: ConfigForm = {
   oneShotMode: false,
   holdAtMax: false,
   maxConsecutiveErrors: 5,
+  minBidPrice: "",
+  wallThreshold: "600",
 };
 
 const EXCHANGE_HINTS: Record<string, { pairExample: string; pairPlaceholder: string }> = {
@@ -285,6 +305,9 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
           oneShotMode: editBot.config.oneShotMode ?? false,
           holdAtMax: editBot.config.holdAtMax ?? false,
           maxConsecutiveErrors: editBot.config.maxConsecutiveErrors ?? 5,
+          strategy: (editBot.config.strategy === "pro" ? "pro" : "default"),
+          minBidPrice: editBot.config.minBidPrice ?? "",
+          wallThreshold: editBot.config.wallThreshold ?? "600",
         }
       : DEFAULT_VALUES,
   });
@@ -293,6 +316,9 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
   const watchTick = form.watch("tickSize");
   const watchMax = form.watch("maxBidPrice");
   const watchExchange = form.watch("exchange");
+  const watchStrategy = form.watch("strategy");
+  const isProSupported = watchExchange === "mexc";
+  const isPro = watchStrategy === "pro" && isProSupported;
   const watchOrderSize = form.watch("orderSize");
   const exchangeHint = EXCHANGE_HINTS[watchExchange] ?? EXCHANGE_HINTS["kraken"]!;
   const isKraken = watchExchange === "kraken";
@@ -447,6 +473,44 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
               </FormItem>
             )} />
 
+            {/* Strategi: default (top-of-book) / pro (ikuti tembok) — hanya MEXC */}
+            {isProSupported && (
+              <FormField control={form.control} name="strategy" render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Strategi</FormLabel>
+                  <FormControl>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => field.onChange("default")}
+                        className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                          field.value === "default"
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-background text-muted-foreground hover:bg-secondary"
+                        }`}
+                      >
+                        <p className="text-sm font-semibold">Default</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">Top of book — pasang 1 tick di atas bid tertinggi</p>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => field.onChange("pro")}
+                        className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                          field.value === "pro"
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-background text-muted-foreground hover:bg-secondary"
+                        }`}
+                      >
+                        <p className="text-sm font-semibold">Pro — ikuti tembok</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">Pasang di atas tembok bid terbesar di rentang min–max</p>
+                      </button>
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+            )}
+
             {/* Live market reference — langsung di bawah pilihan exchange */}
             <MarketRef
               pair={watchPair}
@@ -456,6 +520,34 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
               holdAtMax={form.watch("holdAtMax")}
               onTopBid={handleAutoFillMaxBid}
             />
+
+            {/* Field mode PRO (MEXC) */}
+            {isPro && (
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-3">
+                <p className="text-xs font-semibold text-primary">Mode Pro — ikuti tembok bid</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField control={form.control} name="minBidPrice" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Min Bid Price</FormLabel>
+                      <FormControl><Input placeholder="0.08" className="font-mono" {...field} value={field.value ?? ""} /></FormControl>
+                      <FormDescription className="text-[11px]">Harga terendah — posisi saat tidak ada tembok</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="wallThreshold" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Ambang Tembok (coin)</FormLabel>
+                      <FormControl><Input placeholder="600" className="font-mono" {...field} value={field.value ?? ""} /></FormControl>
+                      <FormDescription className="text-[11px]">Level bid dengan volume ≥ ini dianggap tembok</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  Bot pasang 1 tick di atas tembok teratas di rentang min–max. Tanpa tembok → duduk di min bid. Tidak ikut menaik saat outbid.
+                </p>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <FormField control={form.control} name="pair" render={({ field }) => (
@@ -563,6 +655,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                 </FormItem>
               )} />
 
+              {!isPro && (
               <FormField control={form.control} name="holdAtMax" render={({ field }) => (
                 <FormItem className="rounded-lg border border-border px-3 py-2.5 space-y-0">
                   <div className="flex items-center justify-between gap-2">
@@ -574,6 +667,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                   </div>
                 </FormItem>
               )} />
+              )}
 
               <FormField control={form.control} name="maxConsecutiveErrors" render={({ field }) => (
                 <FormItem className="rounded-lg border border-border px-3 py-2.5 space-y-0">
@@ -1011,8 +1105,9 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
       )}
 
       {/* Badges row */}
-      {(config.oneShotMode || config.holdAtMax || cb) && (
+      {(config.oneShotMode || config.holdAtMax || cb || config.strategy === "pro") && (
         <div className="px-4 pb-3 flex flex-wrap gap-1.5">
+          {config.strategy === "pro" && <span className="px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/40 text-[11px] font-semibold">pro</span>}
           {config.oneShotMode && <span className="px-2 py-0.5 rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/40 text-[11px] font-semibold">🎯 one-shot</span>}
           {config.holdAtMax && <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 border border-blue-500/40 text-[11px] font-semibold">📌 hold-at-max</span>}
           {cb && <span className="px-2 py-0.5 rounded-md bg-red-500/15 text-red-300 border border-red-500/40 text-[11px] font-semibold">🔌 {status.consecutiveErrors} err</span>}

@@ -51,6 +51,17 @@ export const BotConfigExchange = {
   kucoin: 'kucoin',
 } as const;
 
+/**
+ * Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).
+ */
+export type BotConfigStrategy = typeof BotConfigStrategy[keyof typeof BotConfigStrategy];
+
+
+export const BotConfigStrategy = {
+  default: 'default',
+  pro: 'pro',
+} as const;
+
 export interface BotConfig {
   pair: string;
   orderSize: string;
@@ -62,6 +73,12 @@ export interface BotConfig {
   holdAtMax?: boolean;
   maxConsecutiveErrors: number;
   exchange?: BotConfigExchange;
+  /** Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC). */
+  strategy?: BotConfigStrategy;
+  /** Mode pro — harga bid terendah yang boleh dipasang. */
+  minBidPrice?: string;
+  /** Mode pro — volume minimum level bid untuk dianggap tembok (coin). */
+  wallThreshold?: string;
 }
 
 export type BotConfigInputExchange = typeof BotConfigInputExchange[keyof typeof BotConfigInputExchange];
@@ -76,6 +93,14 @@ export const BotConfigInputExchange = {
   kucoin: 'kucoin',
 } as const;
 
+export type BotConfigInputStrategy = typeof BotConfigInputStrategy[keyof typeof BotConfigInputStrategy];
+
+
+export const BotConfigInputStrategy = {
+  default: 'default',
+  pro: 'pro',
+} as const;
+
 export interface BotConfigInput {
   pair: string;
   orderSize: string;
@@ -87,6 +112,9 @@ export interface BotConfigInput {
   holdAtMax?: boolean;
   maxConsecutiveErrors?: number;
   exchange?: BotConfigInputExchange;
+  strategy?: BotConfigInputStrategy;
+  minBidPrice?: string;
+  wallThreshold?: string;
 }
 
 export type BotStatusTopBidOwner = typeof BotStatusTopBidOwner[keyof typeof BotStatusTopBidOwner];

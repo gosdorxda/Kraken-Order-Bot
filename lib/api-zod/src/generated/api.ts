@@ -82,6 +82,7 @@ export const listBotsResponseConfigOneShotModeDefault = false;
 export const listBotsResponseConfigHoldAtMaxDefault = false;
 export const listBotsResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const listBotsResponseConfigExchangeDefault = `kraken`;
+export const listBotsResponseConfigStrategyDefault = `default`;
 
 export const ListBotsResponseItem = zod.object({
   "id": zod.string(),
@@ -94,7 +95,10 @@ export const ListBotsResponseItem = zod.object({
   "oneShotMode": zod.boolean().default(listBotsResponseConfigOneShotModeDefault),
   "holdAtMax": zod.boolean().default(listBotsResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(listBotsResponseConfigMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(listBotsResponseConfigExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(listBotsResponseConfigExchangeDefault),
+  "strategy": zod.enum(['default', 'pro']).default(listBotsResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).'),
+  "minBidPrice": zod.string().optional().describe('Mode pro — harga bid terendah yang boleh dipasang.'),
+  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -121,6 +125,7 @@ export const createBotBodyOneShotModeDefault = false;
 export const createBotBodyHoldAtMaxDefault = false;
 export const createBotBodyMaxConsecutiveErrorsDefault = 5;
 export const createBotBodyExchangeDefault = `kraken`;
+export const createBotBodyStrategyDefault = `default`;
 
 export const CreateBotBody = zod.object({
   "pair": zod.string(),
@@ -131,7 +136,10 @@ export const CreateBotBody = zod.object({
   "oneShotMode": zod.boolean().default(createBotBodyOneShotModeDefault),
   "holdAtMax": zod.boolean().default(createBotBodyHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(createBotBodyMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(createBotBodyExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(createBotBodyExchangeDefault),
+  "strategy": zod.enum(['default', 'pro']).default(createBotBodyStrategyDefault),
+  "minBidPrice": zod.string().optional(),
+  "wallThreshold": zod.string().optional()
 })
 
 
@@ -147,6 +155,7 @@ export const getBotResponseConfigOneShotModeDefault = false;
 export const getBotResponseConfigHoldAtMaxDefault = false;
 export const getBotResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const getBotResponseConfigExchangeDefault = `kraken`;
+export const getBotResponseConfigStrategyDefault = `default`;
 
 export const GetBotResponse = zod.object({
   "id": zod.string(),
@@ -159,7 +168,10 @@ export const GetBotResponse = zod.object({
   "oneShotMode": zod.boolean().default(getBotResponseConfigOneShotModeDefault),
   "holdAtMax": zod.boolean().default(getBotResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(getBotResponseConfigMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(getBotResponseConfigExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(getBotResponseConfigExchangeDefault),
+  "strategy": zod.enum(['default', 'pro']).default(getBotResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).'),
+  "minBidPrice": zod.string().optional().describe('Mode pro — harga bid terendah yang boleh dipasang.'),
+  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -197,6 +209,7 @@ export const startBotResponseConfigOneShotModeDefault = false;
 export const startBotResponseConfigHoldAtMaxDefault = false;
 export const startBotResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const startBotResponseConfigExchangeDefault = `kraken`;
+export const startBotResponseConfigStrategyDefault = `default`;
 
 export const StartBotResponse = zod.object({
   "id": zod.string(),
@@ -209,7 +222,10 @@ export const StartBotResponse = zod.object({
   "oneShotMode": zod.boolean().default(startBotResponseConfigOneShotModeDefault),
   "holdAtMax": zod.boolean().default(startBotResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(startBotResponseConfigMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(startBotResponseConfigExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(startBotResponseConfigExchangeDefault),
+  "strategy": zod.enum(['default', 'pro']).default(startBotResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).'),
+  "minBidPrice": zod.string().optional().describe('Mode pro — harga bid terendah yang boleh dipasang.'),
+  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -239,6 +255,7 @@ export const stopBotResponseConfigOneShotModeDefault = false;
 export const stopBotResponseConfigHoldAtMaxDefault = false;
 export const stopBotResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const stopBotResponseConfigExchangeDefault = `kraken`;
+export const stopBotResponseConfigStrategyDefault = `default`;
 
 export const StopBotResponse = zod.object({
   "id": zod.string(),
@@ -251,7 +268,10 @@ export const StopBotResponse = zod.object({
   "oneShotMode": zod.boolean().default(stopBotResponseConfigOneShotModeDefault),
   "holdAtMax": zod.boolean().default(stopBotResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(stopBotResponseConfigMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(stopBotResponseConfigExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(stopBotResponseConfigExchangeDefault),
+  "strategy": zod.enum(['default', 'pro']).default(stopBotResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).'),
+  "minBidPrice": zod.string().optional().describe('Mode pro — harga bid terendah yang boleh dipasang.'),
+  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -281,6 +301,7 @@ export const updateBotConfigBodyOneShotModeDefault = false;
 export const updateBotConfigBodyHoldAtMaxDefault = false;
 export const updateBotConfigBodyMaxConsecutiveErrorsDefault = 5;
 export const updateBotConfigBodyExchangeDefault = `kraken`;
+export const updateBotConfigBodyStrategyDefault = `default`;
 
 export const UpdateBotConfigBody = zod.object({
   "pair": zod.string(),
@@ -291,7 +312,10 @@ export const UpdateBotConfigBody = zod.object({
   "oneShotMode": zod.boolean().default(updateBotConfigBodyOneShotModeDefault),
   "holdAtMax": zod.boolean().default(updateBotConfigBodyHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(updateBotConfigBodyMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(updateBotConfigBodyExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(updateBotConfigBodyExchangeDefault),
+  "strategy": zod.enum(['default', 'pro']).default(updateBotConfigBodyStrategyDefault),
+  "minBidPrice": zod.string().optional(),
+  "wallThreshold": zod.string().optional()
 })
 
 export const updateBotConfigResponseConfigCheckIntervalMsDefault = 3000;
@@ -299,6 +323,7 @@ export const updateBotConfigResponseConfigOneShotModeDefault = false;
 export const updateBotConfigResponseConfigHoldAtMaxDefault = false;
 export const updateBotConfigResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const updateBotConfigResponseConfigExchangeDefault = `kraken`;
+export const updateBotConfigResponseConfigStrategyDefault = `default`;
 
 export const UpdateBotConfigResponse = zod.object({
   "id": zod.string(),
@@ -311,7 +336,10 @@ export const UpdateBotConfigResponse = zod.object({
   "oneShotMode": zod.boolean().default(updateBotConfigResponseConfigOneShotModeDefault),
   "holdAtMax": zod.boolean().default(updateBotConfigResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(updateBotConfigResponseConfigMaxConsecutiveErrorsDefault),
-  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(updateBotConfigResponseConfigExchangeDefault)
+  "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(updateBotConfigResponseConfigExchangeDefault),
+  "strategy": zod.enum(['default', 'pro']).default(updateBotConfigResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).'),
+  "minBidPrice": zod.string().optional().describe('Mode pro — harga bid terendah yang boleh dipasang.'),
+  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).')
 }),
   "status": zod.object({
   "running": zod.boolean(),

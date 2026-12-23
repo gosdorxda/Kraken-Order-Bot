@@ -144,6 +144,9 @@ router.put("/bots/:botId/config", async (req, res): Promise<void> => {
     holdAtMax: parsed.data.holdAtMax ?? false,
     maxConsecutiveErrors: parsed.data.maxConsecutiveErrors ?? 5,
     exchange: parsed.data.exchange,
+    strategy: parsed.data.strategy ?? "default",
+    minBidPrice: parsed.data.minBidPrice,
+    wallThreshold: parsed.data.wallThreshold,
   });
   botManager.persist();
 

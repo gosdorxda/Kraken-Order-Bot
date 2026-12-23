@@ -970,6 +970,17 @@ components:
           type: string
           enum: [kraken, xt, mexc, aster, gate, kucoin]
           default: kraken
+        strategy:
+          type: string
+          enum: [default, pro]
+          default: default
+          description: Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).
+        minBidPrice:
+          type: string
+          description: Mode pro — harga bid terendah yang boleh dipasang.
+        wallThreshold:
+          type: string
+          description: Mode pro — volume minimum level bid untuk dianggap tembok (coin).
 
     BotConfigInput:
       type: object
@@ -1000,6 +1011,14 @@ components:
           type: string
           enum: [kraken, xt, mexc, aster, gate, kucoin]
           default: kraken
+        strategy:
+          type: string
+          enum: [default, pro]
+          default: default
+        minBidPrice:
+          type: string
+        wallThreshold:
+          type: string
 
     BotStatus:
       type: object
