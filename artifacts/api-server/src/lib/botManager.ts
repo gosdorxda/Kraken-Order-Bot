@@ -9,7 +9,7 @@ import { GateBot } from "./gateBot";
 import { GateClient } from "./gateClient";
 import { KucoinBot } from "./kucoinBot";
 import { KucoinClient } from "./kucoinClient";
-import { loadPersistedState, savePersistedState } from "./persistence";
+import { loadPersistedState, savePersistedState, type ArchivedFill } from "./persistence";
 import { getTelegramEventConfig, setTelegramEventConfig, type TelegramEventConfig } from "./telegram";
 import { logger } from "./logger";
 
@@ -23,9 +23,12 @@ export interface BotInstanceData {
 
 class BotManager {
   private bots = new Map<string, AnyBot>();
+  /** Fill dari bot yang sudah dihapus — tetap masuk statistik & fill history. */
+  private archivedFills: ArchivedFill[] = [];
 
   async initialize(): Promise<void> {
     const state = await loadPersistedState();
+    this.archivedFills = state.archivedFills ?? [];
 
     if (state.telegramSettings) {
       setTelegramEventConfig(state.telegramSettings);
@@ -195,7 +198,7 @@ class BotManager {
       logIdCounter: bot.getLogIdCounter(),
       seenTradeIds: bot instanceof KrakenBot ? bot.getSeenTradeIds() : [],
     }));
-    savePersistedState({ bots, telegramSettings: getTelegramEventConfig() }).catch((err: unknown) => {
+    savePersistedState({ bots, telegramSettings: getTelegramEventConfig(), archivedFills: this.archivedFills }).catch((err: unknown) => {
       process.stderr.write(`[persistence] savePersistedState error: ${String(err)}\n`);
     });
   }
@@ -219,6 +222,11 @@ class BotManager {
 
   get(id: string): AnyBot | undefined {
     return this.bots.get(id);
+  }
+
+  /** Fill dari bot yang sudah dihapus (untuk statistik & fill history). */
+  getArchivedFills(): ArchivedFill[] {
+    return this.archivedFills;
   }
 
   toInstance(id: string): BotInstanceData | null {
@@ -262,6 +270,16 @@ class BotManager {
     if (!bot) return false;
     if (bot.getStatus().running) {
       await bot.stop();
+    }
+    // Arsipkan fill sebelum bot dihapus, supaya statistik & fill history tetap
+    // menyimpan data bot ini. Bot aktif selalu menyimpan max 500 fill terakhir.
+    const exchange = bot.getConfig().exchange ?? "kraken";
+    const fills = bot.getFills(1000);
+    if (fills.length > 0) {
+      this.archivedFills = [
+        ...fills.map((f) => ({ ...f, botId: id, exchange })),
+        ...this.archivedFills,
+      ].slice(0, 5000); // batasi agar state.json tidak membengkak
     }
     this.bots.delete(id);
     this.persist();

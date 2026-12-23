@@ -43,6 +43,23 @@ router.get("/bots", async (_req, res): Promise<void> => {
   res.json(ListBotsResponse.parse(instances));
 });
 
+// PENTING: /bots/fills harus terdaftar SEBELUM /bots/:botId — kalau tidak,
+// "fills" tertangkap sebagai botId dan endpoint mengembalikan 404.
+router.get("/bots/fills", async (req, res): Promise<void> => {
+  const qp = GetAllFillsQueryParams.safeParse(req.query);
+  const limit = qp.success ? (qp.data.limit ?? 200) : 200;
+  const activeFills = botManager.list().flatMap(({ id }) => {
+    const bot = botManager.get(id);
+    if (!bot) return [];
+    return bot.getFills(limit).map((f) => ({ ...f, botId: id }));
+  });
+  const archived = botManager.getArchivedFills().map((f) => ({ ...f, botId: f.botId }));
+  const allFills = [...activeFills, ...archived]
+    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    .slice(0, limit);
+  res.json(GetAllFillsResponse.parse(allFills));
+});
+
 router.post("/bots", async (req, res): Promise<void> => {
   const parsed = CreateBotBody.safeParse(req.body);
   if (!parsed.success) {
@@ -231,6 +248,29 @@ router.get("/fills/stats", (req, res): void => {
     }
   }
 
+  // Fill dari bot yang sudah dihapus (arsip) — ikut dihitung.
+  for (const f of botManager.getArchivedFills()) {
+    const usd = (parseFloat(f.price) || 0) * (parseFloat(f.volume) || 0);
+    const vol = parseFloat(f.volume) || 0;
+    const exchange = f.exchange ?? "kraken";
+    const pair = (f.pair ?? "").toUpperCase();
+    add(total, usd, vol);
+    const ex = byExchange.get(exchange) ?? acc();
+    add(ex, usd, vol);
+    byExchange.set(exchange, ex);
+    if (pair) {
+      const pr = byPair.get(pair) ?? acc();
+      add(pr, usd, vol);
+      byPair.set(pair, pr);
+    }
+    const key = dayKey(f.timestamp);
+    if (key && new Date(f.timestamp).getTime() >= cutoff.getTime()) {
+      const d = daily.get(key) ?? acc();
+      add(d, usd, vol);
+      daily.set(key, d);
+    }
+  }
+
   const r2 = (v: number) => Math.round(v * 100) / 100;
   const toItems = (m: Map<string, Acc>, label: (k: string) => string) =>
     Array.from(m.entries())
@@ -302,6 +342,18 @@ router.get("/fills/summary", (_req, res): void => {
     totalFills += botFills;
   }
 
+  // Fill dari bot yang sudah dihapus (arsip) — ikut dihitung.
+  for (const f of botManager.getArchivedFills()) {
+    const usd = (parseFloat(f.price) || 0) * (parseFloat(f.volume) || 0);
+    const exchange = f.exchange ?? "kraken";
+    const entry = perExchange.get(exchange) ?? { totalUsd: 0, totalFills: 0 };
+    entry.totalUsd += usd;
+    entry.totalFills += 1;
+    perExchange.set(exchange, entry);
+    totalUsd += usd;
+    totalFills += 1;
+  }
+
   res.json(
     GetFillsSummaryResponse.parse({
       totalUsd: Math.round(totalUsd * 100) / 100,
@@ -316,20 +368,6 @@ router.get("/fills/summary", (_req, res): void => {
         .sort((a, b) => b.totalUsd - a.totalUsd),
     })
   );
-});
-
-router.get("/bots/fills", async (req, res): Promise<void> => {
-  const qp = GetAllFillsQueryParams.safeParse(req.query);
-  const limit = qp.success ? (qp.data.limit ?? 200) : 200;
-  const allFills = botManager.list()
-    .flatMap(({ id }) => {
-      const bot = botManager.get(id);
-      if (!bot) return [];
-      return bot.getFills(limit).map((f) => ({ ...f, botId: id }));
-    })
-    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-    .slice(0, limit);
-  res.json(GetAllFillsResponse.parse(allFills));
 });
 
 router.get("/bots/:botId/fills", async (req, res): Promise<void> => {

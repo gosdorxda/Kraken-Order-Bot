@@ -23,6 +23,18 @@ export interface PersistedBot {
 export interface PersistedState {
   bots: PersistedBot[];
   telegramSettings?: TelegramEventConfig;
+  /**
+   * Fill history bot yang SUDAH DIHAPUS — disimpan agar statistik & fill history
+   * tidak hilang saat bot dihapus. Fill bot aktif tetap di `bots[].fills`.
+   */
+  archivedFills?: ArchivedFill[];
+}
+
+export interface ArchivedFill extends FillRecord {
+  /** Id bot asli saat fill terjadi (bot sudah tidak ada). */
+  botId: string;
+  /** Exchange asli, untuk rincian statistik per exchange. */
+  exchange?: string;
 }
 
 function ensureDataDir(filePath: string): void {
@@ -35,10 +47,12 @@ export async function loadPersistedState(): Promise<PersistedState> {
     const parsed = JSON.parse(contents) as {
       bots?: PersistedBot[];
       telegramSettings?: TelegramEventConfig;
+      archivedFills?: ArchivedFill[];
     };
     return {
       bots: Array.isArray(parsed.bots) ? parsed.bots : [],
       telegramSettings: parsed.telegramSettings,
+      archivedFills: Array.isArray(parsed.archivedFills) ? parsed.archivedFills : [],
     };
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
