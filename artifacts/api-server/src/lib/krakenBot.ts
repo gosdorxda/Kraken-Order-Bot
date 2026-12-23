@@ -553,6 +553,13 @@ export class KrakenBot {
         }
       }
 
+      // ─── Mode PRO: ikuti tembok bid (Kraken) ─────────────────────────────────
+      if (this.config.strategy === "pro") {
+        await this.runProCycle(book, tickNum, maxPriceNum, topBidPriceNum);
+        this.consecutiveErrors = 0;
+        return;
+      }
+
       if (this.currentOrderId && myOrderIsAtTop) {
         // Step-down: if there's a gap between our price and the second-best bid,
         // move our order down to secondBid + tick to avoid overpaying.
@@ -914,6 +921,121 @@ export class KrakenBot {
       }
       throw err;
     }
+  }
+
+  /**
+   * Mode PRO — ikuti tembok bid (wall). Aturan identik dengan MEXC:
+   *  1. Buang volume order sendiri dari depth (order sendiri tidak boleh
+   *     terbaca sebagai tembok → loop naik).
+   *  2. Tembok = level bid volume >= wallThreshold di rentang [minBid, maxBid].
+   *  3. Ada tembok → 1 tick di atas tembok TERATAS, dibatasi maxBid.
+   *  4. Tidak ada tembok → duduk di minBid.
+   *  5. Outbid → tidak ikut naik. Tembok bergerak dalam rentang → ikut.
+   *
+   * Perbedaan Kraken vs MEXC: harga diformat pakai decimalPlaces(tickSize)
+   * (bukan effectivePriceDecimals), cancel pakai cancelOrder(txid) lokal,
+   * dan pair pakai format Kraken (XXBTZUSD dst).
+   */
+  private async runProCycle(
+    book: { bids: { price: string; volume: string }[] },
+    tickNum: number,
+    maxNum: number,
+    topBidPriceNum: number
+  ): Promise<void> {
+    const minNum = parseFloat(this.config.minBidPrice ?? "");
+    const threshold = parseFloat(this.config.wallThreshold ?? "");
+
+    if (!isFinite(minNum) || minNum <= 0 || !isFinite(threshold) || threshold <= 0) {
+      this.addLog("warn", "Mode pro: minBidPrice / wallThreshold belum valid — siklus dilewati.");
+      return;
+    }
+    if (minNum >= maxNum) {
+      this.addLog("warn", "Mode pro: minBidPrice harus lebih kecil dari maxBidPrice — siklus dilewati.");
+      return;
+    }
+
+    // 1. Buang volume order sendiri dari depth.
+    const myPriceStr = this.currentOrderPrice;
+    const myVol = this.currentOrderVolume != null ? parseFloat(this.currentOrderVolume) : 0;
+    const levels = book.bids.map((l) => {
+      let vol = parseFloat(l.volume) || 0;
+      const price = parseFloat(l.price);
+      if (myPriceStr != null && myVol > 0 && Math.abs(price - parseFloat(myPriceStr)) < 1e-12) {
+        vol = Math.max(0, vol - myVol);
+      }
+      return { price, vol };
+    });
+
+    // 2. Tembok di rentang [min, max].
+    const walls = levels.filter((l) => l.vol >= threshold && l.price >= minNum && l.price <= maxNum);
+
+    // 3 & 4. Tentukan harga target.
+    let targetNum: number;
+    let reason: string;
+    if (walls.length > 0) {
+      const topWall = Math.max(...walls.map((w) => w.price));
+      targetNum = Math.min(topWall + tickNum, maxNum);
+      reason = `tembok ${walls.length} level, teratas di ${topWall}`;
+    } else {
+      targetNum = minNum;
+      reason = "tanpa tembok → min bid";
+    }
+    targetNum = Math.max(targetNum, minNum);
+
+    // Kraken: presisi harga mengikuti tickSize (bukan effectivePriceDecimals).
+    const dp = this.decimalPlaces(this.config.tickSize);
+    const target = targetNum.toFixed(dp);
+
+    // Info posisi untuk UI.
+    const myPriceNum = this.currentOrderPrice != null ? parseFloat(this.currentOrderPrice) : null;
+    this.topBidOwner = myPriceNum != null && myPriceNum >= topBidPriceNum ? "bot" : "other";
+
+    // Sudah di posisi target → diam.
+    if (this.currentOrderId && this.currentOrderPrice === target) {
+      this.setLastAction(`Pro: bertahan di ${target}`);
+      return;
+    }
+
+    // Pindah posisi: cancel order lama (deteksi fill dulu), lalu pasang baru.
+    if (this.currentOrderId) {
+      const prev = this.currentOrderPrice;
+      const orderId = this.currentOrderId;
+      const price = prev ?? "0";
+      const configVolume = this.currentOrderVolume ?? this.config.orderSize;
+
+      const status = await this.checkOrderOpen(orderId);
+      if (!status.isOpen && status.reason === "filled") {
+        const actualVolume = status.executedQty ?? configVolume;
+        const isPartial = parseFloat(actualVolume) < parseFloat(configVolume) * 0.9995;
+        this.addLog("success", `Order ${orderId} ${isPartial ? "partial fill" : "terisi"} (terdeteksi saat pindah posisi pro)`, { price, executedQty: actualVolume });
+        this.recordFill(orderId, price, actualVolume, isPartial);
+        this.currentOrderId = null;
+        this.currentOrderPrice = null;
+        this.currentOrderVolume = null;
+        this.setLastAction("Order terisi saat pindah posisi (pro) — fill dicatat");
+        return;
+      }
+
+      const partialQty = status.executedQty;
+      await this.cancelOrder(orderId);
+      invalidateOpenOrdersCache();
+      if (partialQty) {
+        this.addLog("success", `Order ${orderId} partial fill ${partialQty} sebelum dibatalkan`, { price });
+        this.recordFill(orderId, price, partialQty, true);
+      }
+      this.currentOrderId = null;
+      this.currentOrderPrice = null;
+      this.currentOrderVolume = null;
+      this.addLog("info", `Pro: pindah ${prev} → ${target} (${reason})`);
+    } else {
+      this.addLog("info", `Pro: pasang di ${target} (${reason})`);
+    }
+
+    const newOrderId = await this.placeOrder(this.config.pair, target, this.config.orderSize);
+    this.currentOrderId = newOrderId;
+    this.currentOrderPrice = target;
+    this.currentOrderVolume = this.config.orderSize;
+    this.setLastAction(`Pro: order di ${target}`);
   }
 
   private async placeOrder(pair: string, price: string, volume: string): Promise<string> {

@@ -50,5 +50,20 @@ dikecualikan, multi-tembok pilih teratas) — semua lolos.
 
 ## Exchange lain
 
-Belum didukung. Untuk menambahkan: duplikasi cabang `runProCycle` ke bot exchange
-tersebut (atau ekstrak ke modul bersama — lihat roadmap ExchangeAdapter).
+Didukung: **MEXC** (`mexcBot.ts`), **Kraken** (`krakenBot.ts`), dan **Gate.io** (`gateBot.ts`).
+
+Untuk MEXC & Gate (dan bot kloningan lain: XT/Aster/KuCoin) — `cancelTrackedOrder`,
+`effectivePriceDecimals`, dan `recordOpenOrderFills`-nya **identik**, jadi
+`runProCycle` bisa disalin apa adanya dari `mexcBot.ts`.
+
+Perbedaan implementasi Kraken (yang membuatnya tidak bisa sekadar di-kloning dari MEXC):
+- Format harga pakai `decimalPlaces(tickSize)` — Kraken tidak punya `effectivePriceDecimals`.
+- Cancel order pakai `cancelOrder(txid)` lokal + **wajib** `invalidateOpenOrdersCache()`
+  setelahnya (Kraken memakai cache OpenOrders bersama antar bot).
+- Cek status order pakai `checkOrderOpen(txid)`, bukan `client.getOrder(id, pair)`.
+- Pair format Kraken (`XXBTZUSD`), volume dalam satuan coin seperti biasa.
+- Deteksi partial fill saat order open sudah ditangani `processNewTradesForOrder`
+  (berbasis trade-id), bukan `recordedFillQty`.
+
+Untuk exchange lain (XT/Aster/Gate/KuCoin): duplikasi cabang `runProCycle` dari
+`mexcBot.ts` (struktur 5 bot itu identik), atau ekstrak ke modul bersama.

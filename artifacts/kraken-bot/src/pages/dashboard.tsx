@@ -317,7 +317,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
   const watchMax = form.watch("maxBidPrice");
   const watchExchange = form.watch("exchange");
   const watchStrategy = form.watch("strategy");
-  const isProSupported = watchExchange === "mexc";
+  const isProSupported = watchExchange === "mexc" || watchExchange === "kraken" || watchExchange === "gate";
   const isPro = watchStrategy === "pro" && isProSupported;
   const watchOrderSize = form.watch("orderSize");
   const exchangeHint = EXCHANGE_HINTS[watchExchange] ?? EXCHANGE_HINTS["kraken"]!;
