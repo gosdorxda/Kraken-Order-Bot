@@ -50,11 +50,17 @@ dikecualikan, multi-tembok pilih teratas) — semua lolos.
 
 ## Exchange lain
 
-Didukung: **MEXC** (`mexcBot.ts`), **Kraken** (`krakenBot.ts`), dan **Gate.io** (`gateBot.ts`).
+Didukung: **MEXC**, **Kraken**, **Gate.io**, **KuCoin**, dan **XT.com**.
+Belum: Aster.
 
-Untuk MEXC & Gate (dan bot kloningan lain: XT/Aster/KuCoin) — `cancelTrackedOrder`,
+Untuk MEXC / Gate / KuCoin / XT (dan Aster) — `cancelTrackedOrder`,
 `effectivePriceDecimals`, dan `recordOpenOrderFills`-nya **identik**, jadi
 `runProCycle` bisa disalin apa adanya dari `mexcBot.ts`.
+
+Catatan XT: `client.getOrder(orderId)` dan `client.cancelOrder(orderId)` **tidak
+menerima `pair`** (beda dari MEXC/Gate/KuCoin) — tapi perbedaan itu ada di dalam
+`cancelTrackedOrder` masing-masing bot, bukan di `runProCycle`, jadi `runProCycle`
+tetap sama persis.
 
 Perbedaan implementasi Kraken (yang membuatnya tidak bisa sekadar di-kloning dari MEXC):
 - Format harga pakai `decimalPlaces(tickSize)` — Kraken tidak punya `effectivePriceDecimals`.
