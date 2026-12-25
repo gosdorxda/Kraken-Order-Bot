@@ -46,10 +46,12 @@ import type {
   MarketTicker,
   MexcAssetBalance,
   OrderBook,
+  ReferencePrice,
   ServerInfo,
   SystemStats,
   TelegramSettings,
   TelegramSettingsInput,
+  TestPriceFetchParams,
   VerifyResponse,
   XtAssetBalance
 } from './api.schemas';
@@ -1113,6 +1115,90 @@ export function useGetAllLogs<TData = Awaited<ReturnType<typeof getAllLogs>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAllLogsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+
+
+
+export const getTestPriceFetchUrl = (params: TestPriceFetchParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/price/test?${stringifiedParams}` : `/api/price/test`
+}
+
+/**
+ * @summary Uji ambil harga referensi dari adapter (untuk tombol "Test Fetch" di modal Smart)
+ */
+export const testPriceFetch = async (params: TestPriceFetchParams, options?: RequestInit): Promise<ReferencePrice> => {
+
+  return customFetch<ReferencePrice>(getTestPriceFetchUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTestPriceFetchQueryKey = (params?: TestPriceFetchParams,) => {
+    return [
+    `/api/price/test`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getTestPriceFetchQueryOptions = <TData = Awaited<ReturnType<typeof testPriceFetch>>, TError = ErrorType<ErrorResponse>>(params: TestPriceFetchParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof testPriceFetch>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTestPriceFetchQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof testPriceFetch>>> = ({ signal }) => testPriceFetch(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof testPriceFetch>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type TestPriceFetchQueryResult = NonNullable<Awaited<ReturnType<typeof testPriceFetch>>>
+export type TestPriceFetchQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Uji ambil harga referensi dari adapter (untuk tombol "Test Fetch" di modal Smart)
+ */
+
+export function useTestPriceFetch<TData = Awaited<ReturnType<typeof testPriceFetch>>, TError = ErrorType<ErrorResponse>>(
+ params: TestPriceFetchParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof testPriceFetch>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getTestPriceFetchQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

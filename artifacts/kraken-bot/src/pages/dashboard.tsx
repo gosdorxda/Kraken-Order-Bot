@@ -54,7 +54,7 @@ import { getToken } from "@/lib/auth";
 import {
   Play, Square, Plus, Trash2, Settings2, AlertCircle, CheckCircle2, Info,
   Loader2, TrendingUp, ArrowUpDown, AlertTriangle, ChevronDown, ChevronUp,
-  ShieldAlert, OctagonX, Search, X, Wand2, Filter, LayoutGrid, List as ListIcon, ExternalLink,
+  ShieldAlert, OctagonX, Search, X, Wand2, Filter, LayoutGrid, List as ListIcon, ExternalLink, RefreshCw,
 } from "lucide-react";
 import { useEnabledExchanges, useBotLayout, type ExchangeId } from "@/lib/preferences";
 import { touchBot, getTouchOrder } from "@/lib/botOrder";
@@ -83,7 +83,7 @@ const PAIR_RULES: Record<string, { pattern: RegExp; hint: string }> = {
 
 const configSchema = z.object({
   exchange: z.enum(["kraken", "xt", "mexc", "aster", "gate", "kucoin"]).default("kraken"),
-  strategy: z.enum(["default", "pro"]).default("default"),
+  strategy: z.enum(["default", "pro", "smart"]).default("default"),
   pair: z.string().min(1, "Trading pair wajib diisi"),
   orderSize: z.string().min(1, "Jumlah coin wajib diisi"),
   maxBidPrice: z.string().min(1, "Max bid price wajib diisi"),
@@ -95,6 +95,11 @@ const configSchema = z.object({
   // Mode pro (MEXC)
   minBidPrice: z.string().optional(),
   wallThreshold: z.string().optional(),
+  // Mode smart (Kraken)
+  priceAdapter: z.string().optional(),
+  tokenMint: z.string().optional(),
+  minGapPct: z.string().optional(),
+  maxStaleMinutes: z.coerce.number().min(1).max(1440).default(60),
 }).superRefine((data, ctx) => {
   if (!data.pair) return;
   const rule = PAIR_RULES[data.exchange];
@@ -114,6 +119,15 @@ const configSchema = z.object({
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Min bid harus lebih kecil dari max bid", path: ["minBidPrice"] });
     }
   }
+  if (data.strategy === "smart") {
+    if (!data.tokenMint || data.tokenMint.trim().length < 20) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Token mint wajib diisi (alamat kontrak)", path: ["tokenMint"] });
+    }
+    const gap = parseFloat(data.minGapPct ?? "");
+    if (!isFinite(gap) || gap <= 0 || gap >= 100) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Min gap harus di antara 0–100%", path: ["minGapPct"] });
+    }
+  }
 });
 type ConfigForm = z.infer<typeof configSchema>;
 
@@ -130,6 +144,10 @@ const DEFAULT_VALUES: ConfigForm = {
   maxConsecutiveErrors: 5,
   minBidPrice: "",
   wallThreshold: "600",
+  priceAdapter: "jupiter",
+  tokenMint: "",
+  minGapPct: "10",
+  maxStaleMinutes: 60,
 };
 
 const EXCHANGE_HINTS: Record<string, { pairExample: string; pairPlaceholder: string }> = {
@@ -305,9 +323,13 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
           oneShotMode: editBot.config.oneShotMode ?? false,
           holdAtMax: editBot.config.holdAtMax ?? false,
           maxConsecutiveErrors: editBot.config.maxConsecutiveErrors ?? 5,
-          strategy: (editBot.config.strategy === "pro" ? "pro" : "default"),
+          strategy: (editBot.config.strategy === "pro" || editBot.config.strategy === "smart" ? editBot.config.strategy : "default"),
           minBidPrice: editBot.config.minBidPrice ?? "",
           wallThreshold: editBot.config.wallThreshold ?? "600",
+          priceAdapter: editBot.config.priceAdapter ?? "jupiter",
+          tokenMint: editBot.config.tokenMint ?? "",
+          minGapPct: editBot.config.minGapPct ?? "10",
+          maxStaleMinutes: editBot.config.maxStaleMinutes ?? 60,
         }
       : DEFAULT_VALUES,
   });
@@ -318,7 +340,11 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
   const watchExchange = form.watch("exchange");
   const watchStrategy = form.watch("strategy");
   const isProSupported = ["mexc", "kraken", "gate", "kucoin", "xt"].includes(watchExchange);
+  const isSmartSupported = watchExchange === "kraken";
   const isPro = watchStrategy === "pro" && isProSupported;
+  const isSmart = watchStrategy === "smart" && isSmartSupported;
+  const [testingPrice, setTestingPrice] = useState(false);
+  const [priceTestResult, setPriceTestResult] = useState<{ price: string; source: string; fetchedAt: string } | null>(null);
   const watchOrderSize = form.watch("orderSize");
   const exchangeHint = EXCHANGE_HINTS[watchExchange] ?? EXCHANGE_HINTS["kraken"]!;
   const isKraken = watchExchange === "kraken";
@@ -504,11 +530,115 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                         <p className="text-sm font-semibold">Pro — ikuti tembok</p>
                         <p className="text-[11px] text-muted-foreground mt-0.5">Pasang di atas tembok bid terbesar di rentang min–max</p>
                       </button>
+                      {isSmartSupported && (
+                        <button
+                          type="button"
+                          onClick={() => field.onChange("smart")}
+                          className={`rounded-lg border px-3 py-2.5 text-left transition-colors col-span-2 ${
+                            field.value === "smart"
+                              ? "border-primary bg-primary/10 text-primary"
+                              : "border-border bg-background text-muted-foreground hover:bg-secondary"
+                          }`}
+                        >
+                          <p className="text-sm font-semibold">Smart — batas dinamis dari DEX</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">Top of book, tapi max bid dihitung dari harga Jupiter dikurangi gap%</p>
+                        </button>
+                      )}
                     </div>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
+            )}
+
+            {/* Field mode SMART (Kraken) */}
+            {isSmart && (
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-3">
+                <p className="text-xs font-semibold text-primary">Mode Smart — batas atas dinamis</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <FormField control={form.control} name="priceAdapter" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Sumber Harga</FormLabel>
+                      <FormControl>
+                        <select
+                          className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+                          {...field}
+                          value={field.value ?? "jupiter"}
+                        >
+                          <option value="jupiter">Jupiter (Solana)</option>
+                        </select>
+                      </FormControl>
+                      <FormDescription className="text-[11px]">Adapter harga referensi — bisa ditambah sumber lain nanti</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="minGapPct" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Min Gap (%)</FormLabel>
+                      <FormControl><Input placeholder="10" className="font-mono" {...field} value={field.value ?? ""} /></FormControl>
+                      <FormDescription className="text-[11px]">Jarak minimal bid bot ke harga referensi</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
+                <FormField control={form.control} name="tokenMint" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Token Mint (kontrak Solana)</FormLabel>
+                    <div className="flex gap-2">
+                      <FormControl><Input placeholder="Alamat mint token, mis. EPjFWdd5..." className="font-mono text-xs" {...field} value={field.value ?? ""} /></FormControl>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={testingPrice}
+                        onClick={async () => {
+                          const mint = (form.getValues("tokenMint") ?? "").trim();
+                          if (!mint) { toast({ title: "Isi token mint dulu", variant: "destructive" }); return; }
+                          setTestingPrice(true);
+                          try {
+                            const adapter = form.getValues("priceAdapter") ?? "jupiter";
+                            const res = await fetch(`${import.meta.env.BASE_URL}api/price/test?adapter=${encodeURIComponent(adapter)}&mint=${encodeURIComponent(mint)}`, {
+                              headers: { Authorization: `Bearer ${getToken() ?? ""}` },
+                            });
+                            const body = await res.json();
+                            if (!res.ok) throw new Error(body.error ?? "Gagal");
+                            setPriceTestResult(body);
+                            toast({ title: "Harga referensi berhasil diambil", description: `$${body.price} via ${body.source}` });
+                          } catch (err) {
+                            setPriceTestResult(null);
+                            toast({ title: "Test fetch gagal", description: err instanceof Error ? err.message : "Error", variant: "destructive" });
+                          } finally {
+                            setTestingPrice(false);
+                          }
+                        }}
+                      >
+                        {testingPrice ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5 mr-1.5" />}
+                        Test Fetch
+                      </Button>
+                    </div>
+                    <FormDescription className="text-[11px]">Alamat mint token di jaringan sumber harga</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                {priceTestResult && (
+                  <div className="rounded-md bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-xs">
+                    <span className="text-emerald-400 font-semibold">Harga: ${priceTestResult.price}</span>
+                    <span className="text-muted-foreground ml-2">· {priceTestResult.source}</span>
+                    <span className="text-muted-foreground ml-2">· {new Date(priceTestResult.fetchedAt).toLocaleTimeString("id-ID")}</span>
+                  </div>
+                )}
+                <FormField control={form.control} name="maxStaleMinutes" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Batas Usia Harga (menit)</FormLabel>
+                    <FormControl><Input type="number" min={1} max={1440} className="font-mono w-32" {...field} /></FormControl>
+                    <FormDescription className="text-[11px]">Kalau harga referensi lebih tua dari ini → bot pause + alert Telegram</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                <p className="text-[11px] text-muted-foreground">
+                  Bot pasang 1 tick di atas bid tertinggi (top of book), tapi max bid = harga referensi × (1 − gap%). Harga referensi ikut naik/turun otomatis.
+                </p>
+              </div>
             )}
 
             {/* Live market reference — langsung di bawah pilihan exchange */}

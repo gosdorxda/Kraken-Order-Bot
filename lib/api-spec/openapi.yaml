@@ -331,6 +331,43 @@ paths:
                 items:
                   $ref: "#/components/schemas/LogEntry"
 
+  /price/test:
+    get:
+      operationId: testPriceFetch
+      tags: [bots]
+      summary: Uji ambil harga referensi dari adapter (untuk tombol "Test Fetch" di modal Smart)
+      parameters:
+        - name: adapter
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [jupiter]
+        - name: mint
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Harga referensi berhasil diambil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferencePrice"
+        "400":
+          description: Parameter tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Sumber harga gagal dijangkau
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /fills/stats:
     get:
       operationId: getFillsStats
@@ -972,15 +1009,28 @@ components:
           default: kraken
         strategy:
           type: string
-          enum: [default, pro]
+          enum: [default, pro, smart]
           default: default
-          description: Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).
+          description: Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC); smart = top-of-book dengan batas atas dinamis dari harga referensi DEX.
         minBidPrice:
           type: string
           description: Mode pro — harga bid terendah yang boleh dipasang.
         wallThreshold:
           type: string
           description: Mode pro — volume minimum level bid untuk dianggap tembok (coin).
+        priceAdapter:
+          type: string
+          description: Mode smart — sumber harga referensi (mis. jupiter).
+        tokenMint:
+          type: string
+          description: Mode smart — alamat mint token di jaringan sumber harga.
+        minGapPct:
+          type: string
+          description: Mode smart — jarak minimal (%) antara bid bot dan harga referensi.
+        maxStaleMinutes:
+          type: integer
+          default: 60
+          description: Mode smart — batas usia harga referensi sebelum bot pause (menit).
 
     BotConfigInput:
       type: object
@@ -1013,12 +1063,21 @@ components:
           default: kraken
         strategy:
           type: string
-          enum: [default, pro]
+          enum: [default, pro, smart]
           default: default
         minBidPrice:
           type: string
         wallThreshold:
           type: string
+        priceAdapter:
+          type: string
+        tokenMint:
+          type: string
+        minGapPct:
+          type: string
+        maxStaleMinutes:
+          type: integer
+          default: 60
 
     BotStatus:
       type: object
@@ -1166,6 +1225,20 @@ components:
           type: string
         volume:
           type: string
+
+    ReferencePrice:
+      type: object
+      required: [price, source, fetchedAt]
+      properties:
+        price:
+          type: string
+          description: Harga per token dalam USD.
+        source:
+          type: string
+          description: Nama adapter/sumber harga.
+        fetchedAt:
+          type: string
+          description: ISO timestamp kapan harga berhasil diambil.
 
     FillsStatsItem:
       type: object

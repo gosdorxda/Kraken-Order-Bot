@@ -52,7 +52,7 @@ export const BotConfigExchange = {
 } as const;
 
 /**
- * Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).
+ * Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC); smart = top-of-book dengan batas atas dinamis dari harga referensi DEX.
  */
 export type BotConfigStrategy = typeof BotConfigStrategy[keyof typeof BotConfigStrategy];
 
@@ -60,6 +60,7 @@ export type BotConfigStrategy = typeof BotConfigStrategy[keyof typeof BotConfigS
 export const BotConfigStrategy = {
   default: 'default',
   pro: 'pro',
+  smart: 'smart',
 } as const;
 
 export interface BotConfig {
@@ -73,12 +74,20 @@ export interface BotConfig {
   holdAtMax?: boolean;
   maxConsecutiveErrors: number;
   exchange?: BotConfigExchange;
-  /** Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC). */
+  /** Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC); smart = top-of-book dengan batas atas dinamis dari harga referensi DEX. */
   strategy?: BotConfigStrategy;
   /** Mode pro — harga bid terendah yang boleh dipasang. */
   minBidPrice?: string;
   /** Mode pro — volume minimum level bid untuk dianggap tembok (coin). */
   wallThreshold?: string;
+  /** Mode smart — sumber harga referensi (mis. jupiter). */
+  priceAdapter?: string;
+  /** Mode smart — alamat mint token di jaringan sumber harga. */
+  tokenMint?: string;
+  /** Mode smart — jarak minimal (%) antara bid bot dan harga referensi. */
+  minGapPct?: string;
+  /** Mode smart — batas usia harga referensi sebelum bot pause (menit). */
+  maxStaleMinutes?: number;
 }
 
 export type BotConfigInputExchange = typeof BotConfigInputExchange[keyof typeof BotConfigInputExchange];
@@ -99,6 +108,7 @@ export type BotConfigInputStrategy = typeof BotConfigInputStrategy[keyof typeof 
 export const BotConfigInputStrategy = {
   default: 'default',
   pro: 'pro',
+  smart: 'smart',
 } as const;
 
 export interface BotConfigInput {
@@ -115,6 +125,10 @@ export interface BotConfigInput {
   strategy?: BotConfigInputStrategy;
   minBidPrice?: string;
   wallThreshold?: string;
+  priceAdapter?: string;
+  tokenMint?: string;
+  minGapPct?: string;
+  maxStaleMinutes?: number;
 }
 
 export type BotStatusTopBidOwner = typeof BotStatusTopBidOwner[keyof typeof BotStatusTopBidOwner];
@@ -226,6 +240,15 @@ export interface OrderBook {
   bids: OrderBookLevel[];
   asks: OrderBookLevel[];
   timestamp: string;
+}
+
+export interface ReferencePrice {
+  /** Harga per token dalam USD. */
+  price: string;
+  /** Nama adapter/sumber harga. */
+  source: string;
+  /** ISO timestamp kapan harga berhasil diambil. */
+  fetchedAt: string;
 }
 
 export interface FillsStatsItem {
@@ -357,6 +380,18 @@ limit?: number;
 export type GetAllLogsParams = {
 limit?: number;
 };
+
+export type TestPriceFetchParams = {
+adapter: TestPriceFetchAdapter;
+mint: string;
+};
+
+export type TestPriceFetchAdapter = typeof TestPriceFetchAdapter[keyof typeof TestPriceFetchAdapter];
+
+
+export const TestPriceFetchAdapter = {
+  jupiter: 'jupiter',
+} as const;
 
 export type GetFillsStatsParams = {
 /**

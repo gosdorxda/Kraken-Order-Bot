@@ -83,6 +83,7 @@ export const listBotsResponseConfigHoldAtMaxDefault = false;
 export const listBotsResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const listBotsResponseConfigExchangeDefault = `kraken`;
 export const listBotsResponseConfigStrategyDefault = `default`;
+export const listBotsResponseConfigMaxStaleMinutesDefault = 60;
 
 export const ListBotsResponseItem = zod.object({
   "id": zod.string(),
@@ -96,9 +97,13 @@ export const ListBotsResponseItem = zod.object({
   "holdAtMax": zod.boolean().default(listBotsResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(listBotsResponseConfigMaxConsecutiveErrorsDefault),
   "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(listBotsResponseConfigExchangeDefault),
-  "strategy": zod.enum(['default', 'pro']).default(listBotsResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).'),
+  "strategy": zod.enum(['default', 'pro', 'smart']).default(listBotsResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC); smart = top-of-book dengan batas atas dinamis dari harga referensi DEX.'),
   "minBidPrice": zod.string().optional().describe('Mode pro — harga bid terendah yang boleh dipasang.'),
-  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).')
+  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).'),
+  "priceAdapter": zod.string().optional().describe('Mode smart — sumber harga referensi (mis. jupiter).'),
+  "tokenMint": zod.string().optional().describe('Mode smart — alamat mint token di jaringan sumber harga.'),
+  "minGapPct": zod.string().optional().describe('Mode smart — jarak minimal (%) antara bid bot dan harga referensi.'),
+  "maxStaleMinutes": zod.number().default(listBotsResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -126,6 +131,7 @@ export const createBotBodyHoldAtMaxDefault = false;
 export const createBotBodyMaxConsecutiveErrorsDefault = 5;
 export const createBotBodyExchangeDefault = `kraken`;
 export const createBotBodyStrategyDefault = `default`;
+export const createBotBodyMaxStaleMinutesDefault = 60;
 
 export const CreateBotBody = zod.object({
   "pair": zod.string(),
@@ -137,9 +143,13 @@ export const CreateBotBody = zod.object({
   "holdAtMax": zod.boolean().default(createBotBodyHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(createBotBodyMaxConsecutiveErrorsDefault),
   "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(createBotBodyExchangeDefault),
-  "strategy": zod.enum(['default', 'pro']).default(createBotBodyStrategyDefault),
+  "strategy": zod.enum(['default', 'pro', 'smart']).default(createBotBodyStrategyDefault),
   "minBidPrice": zod.string().optional(),
-  "wallThreshold": zod.string().optional()
+  "wallThreshold": zod.string().optional(),
+  "priceAdapter": zod.string().optional(),
+  "tokenMint": zod.string().optional(),
+  "minGapPct": zod.string().optional(),
+  "maxStaleMinutes": zod.number().default(createBotBodyMaxStaleMinutesDefault)
 })
 
 
@@ -156,6 +166,7 @@ export const getBotResponseConfigHoldAtMaxDefault = false;
 export const getBotResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const getBotResponseConfigExchangeDefault = `kraken`;
 export const getBotResponseConfigStrategyDefault = `default`;
+export const getBotResponseConfigMaxStaleMinutesDefault = 60;
 
 export const GetBotResponse = zod.object({
   "id": zod.string(),
@@ -169,9 +180,13 @@ export const GetBotResponse = zod.object({
   "holdAtMax": zod.boolean().default(getBotResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(getBotResponseConfigMaxConsecutiveErrorsDefault),
   "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(getBotResponseConfigExchangeDefault),
-  "strategy": zod.enum(['default', 'pro']).default(getBotResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).'),
+  "strategy": zod.enum(['default', 'pro', 'smart']).default(getBotResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC); smart = top-of-book dengan batas atas dinamis dari harga referensi DEX.'),
   "minBidPrice": zod.string().optional().describe('Mode pro — harga bid terendah yang boleh dipasang.'),
-  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).')
+  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).'),
+  "priceAdapter": zod.string().optional().describe('Mode smart — sumber harga referensi (mis. jupiter).'),
+  "tokenMint": zod.string().optional().describe('Mode smart — alamat mint token di jaringan sumber harga.'),
+  "minGapPct": zod.string().optional().describe('Mode smart — jarak minimal (%) antara bid bot dan harga referensi.'),
+  "maxStaleMinutes": zod.number().default(getBotResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -210,6 +225,7 @@ export const startBotResponseConfigHoldAtMaxDefault = false;
 export const startBotResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const startBotResponseConfigExchangeDefault = `kraken`;
 export const startBotResponseConfigStrategyDefault = `default`;
+export const startBotResponseConfigMaxStaleMinutesDefault = 60;
 
 export const StartBotResponse = zod.object({
   "id": zod.string(),
@@ -223,9 +239,13 @@ export const StartBotResponse = zod.object({
   "holdAtMax": zod.boolean().default(startBotResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(startBotResponseConfigMaxConsecutiveErrorsDefault),
   "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(startBotResponseConfigExchangeDefault),
-  "strategy": zod.enum(['default', 'pro']).default(startBotResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).'),
+  "strategy": zod.enum(['default', 'pro', 'smart']).default(startBotResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC); smart = top-of-book dengan batas atas dinamis dari harga referensi DEX.'),
   "minBidPrice": zod.string().optional().describe('Mode pro — harga bid terendah yang boleh dipasang.'),
-  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).')
+  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).'),
+  "priceAdapter": zod.string().optional().describe('Mode smart — sumber harga referensi (mis. jupiter).'),
+  "tokenMint": zod.string().optional().describe('Mode smart — alamat mint token di jaringan sumber harga.'),
+  "minGapPct": zod.string().optional().describe('Mode smart — jarak minimal (%) antara bid bot dan harga referensi.'),
+  "maxStaleMinutes": zod.number().default(startBotResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -256,6 +276,7 @@ export const stopBotResponseConfigHoldAtMaxDefault = false;
 export const stopBotResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const stopBotResponseConfigExchangeDefault = `kraken`;
 export const stopBotResponseConfigStrategyDefault = `default`;
+export const stopBotResponseConfigMaxStaleMinutesDefault = 60;
 
 export const StopBotResponse = zod.object({
   "id": zod.string(),
@@ -269,9 +290,13 @@ export const StopBotResponse = zod.object({
   "holdAtMax": zod.boolean().default(stopBotResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(stopBotResponseConfigMaxConsecutiveErrorsDefault),
   "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(stopBotResponseConfigExchangeDefault),
-  "strategy": zod.enum(['default', 'pro']).default(stopBotResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).'),
+  "strategy": zod.enum(['default', 'pro', 'smart']).default(stopBotResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC); smart = top-of-book dengan batas atas dinamis dari harga referensi DEX.'),
   "minBidPrice": zod.string().optional().describe('Mode pro — harga bid terendah yang boleh dipasang.'),
-  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).')
+  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).'),
+  "priceAdapter": zod.string().optional().describe('Mode smart — sumber harga referensi (mis. jupiter).'),
+  "tokenMint": zod.string().optional().describe('Mode smart — alamat mint token di jaringan sumber harga.'),
+  "minGapPct": zod.string().optional().describe('Mode smart — jarak minimal (%) antara bid bot dan harga referensi.'),
+  "maxStaleMinutes": zod.number().default(stopBotResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -302,6 +327,7 @@ export const updateBotConfigBodyHoldAtMaxDefault = false;
 export const updateBotConfigBodyMaxConsecutiveErrorsDefault = 5;
 export const updateBotConfigBodyExchangeDefault = `kraken`;
 export const updateBotConfigBodyStrategyDefault = `default`;
+export const updateBotConfigBodyMaxStaleMinutesDefault = 60;
 
 export const UpdateBotConfigBody = zod.object({
   "pair": zod.string(),
@@ -313,9 +339,13 @@ export const UpdateBotConfigBody = zod.object({
   "holdAtMax": zod.boolean().default(updateBotConfigBodyHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(updateBotConfigBodyMaxConsecutiveErrorsDefault),
   "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(updateBotConfigBodyExchangeDefault),
-  "strategy": zod.enum(['default', 'pro']).default(updateBotConfigBodyStrategyDefault),
+  "strategy": zod.enum(['default', 'pro', 'smart']).default(updateBotConfigBodyStrategyDefault),
   "minBidPrice": zod.string().optional(),
-  "wallThreshold": zod.string().optional()
+  "wallThreshold": zod.string().optional(),
+  "priceAdapter": zod.string().optional(),
+  "tokenMint": zod.string().optional(),
+  "minGapPct": zod.string().optional(),
+  "maxStaleMinutes": zod.number().default(updateBotConfigBodyMaxStaleMinutesDefault)
 })
 
 export const updateBotConfigResponseConfigCheckIntervalMsDefault = 3000;
@@ -324,6 +354,7 @@ export const updateBotConfigResponseConfigHoldAtMaxDefault = false;
 export const updateBotConfigResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const updateBotConfigResponseConfigExchangeDefault = `kraken`;
 export const updateBotConfigResponseConfigStrategyDefault = `default`;
+export const updateBotConfigResponseConfigMaxStaleMinutesDefault = 60;
 
 export const UpdateBotConfigResponse = zod.object({
   "id": zod.string(),
@@ -337,9 +368,13 @@ export const UpdateBotConfigResponse = zod.object({
   "holdAtMax": zod.boolean().default(updateBotConfigResponseConfigHoldAtMaxDefault).describe('Jika true, bot tetap pasang order di maxBidPrice ketika saingan outbid di atas batas maks (tidak pause).'),
   "maxConsecutiveErrors": zod.number().default(updateBotConfigResponseConfigMaxConsecutiveErrorsDefault),
   "exchange": zod.enum(['kraken', 'xt', 'mexc', 'aster', 'gate', 'kucoin']).default(updateBotConfigResponseConfigExchangeDefault),
-  "strategy": zod.enum(['default', 'pro']).default(updateBotConfigResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC).'),
+  "strategy": zod.enum(['default', 'pro', 'smart']).default(updateBotConfigResponseConfigStrategyDefault).describe('Strategi bot. default = top-of-book (pasang 1 tick di atas bid tertinggi); pro = ikuti tembok bid (saat ini hanya MEXC); smart = top-of-book dengan batas atas dinamis dari harga referensi DEX.'),
   "minBidPrice": zod.string().optional().describe('Mode pro — harga bid terendah yang boleh dipasang.'),
-  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).')
+  "wallThreshold": zod.string().optional().describe('Mode pro — volume minimum level bid untuk dianggap tembok (coin).'),
+  "priceAdapter": zod.string().optional().describe('Mode smart — sumber harga referensi (mis. jupiter).'),
+  "tokenMint": zod.string().optional().describe('Mode smart — alamat mint token di jaringan sumber harga.'),
+  "minGapPct": zod.string().optional().describe('Mode smart — jarak minimal (%) antara bid bot dan harga referensi.'),
+  "maxStaleMinutes": zod.number().default(updateBotConfigResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -398,6 +433,21 @@ export const GetAllLogsResponseItem = zod.object({
   "data": zod.string().nullish()
 })
 export const GetAllLogsResponse = zod.array(GetAllLogsResponseItem)
+
+
+/**
+ * @summary Uji ambil harga referensi dari adapter (untuk tombol "Test Fetch" di modal Smart)
+ */
+export const TestPriceFetchQueryParams = zod.object({
+  "adapter": zod.enum(['jupiter']),
+  "mint": zod.coerce.string()
+})
+
+export const TestPriceFetchResponse = zod.object({
+  "price": zod.string().describe('Harga per token dalam USD.'),
+  "source": zod.string().describe('Nama adapter\/sumber harga.'),
+  "fetchedAt": zod.string().describe('ISO timestamp kapan harga berhasil diambil.')
+})
 
 
 /**

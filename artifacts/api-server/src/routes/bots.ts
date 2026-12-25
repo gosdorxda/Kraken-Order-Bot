@@ -4,6 +4,7 @@ import { fetchOrderBook, fetchMarket, emergencyCancelAllKrakenBuyOrders } from "
 import { fetchXtOrderBook, XtClient, fetchXtSymbolPrecision } from "../lib/xtClient";
 import { fetchMexcOrderBook, MexcClient, fetchMexcSymbolPrecision } from "../lib/mexcClient";
 import { fetchAsterOrderBook, AsterClient, fetchAsterSymbolPrecision } from "../lib/asterClient";
+import { getPriceAdapter } from "../lib/priceAdapter";
 import { fetchGateOrderBook, GateClient, fetchGateSymbolPrecision } from "../lib/gateClient";
 import { fetchKucoinOrderBook, KucoinClient, fetchKucoinSymbolPrecision } from "../lib/kucoinClient";
 import { fetchAscendexMarket } from "../lib/ascendexMarket";
@@ -30,7 +31,7 @@ import {
   GetAllFillsResponse,
   GetFillsStatsResponse,
   GetFillsSummaryResponse,
-  GetBotOrderBookResponse,
+  TestPriceFetchResponse,  GetBotOrderBookResponse,
   GetOrderBookQueryParams,
   GetOrderBookResponse,
   GetAllLogsQueryParams,
@@ -45,6 +46,27 @@ router.get("/bots", async (_req, res): Promise<void> => {
 
 // PENTING: /bots/fills harus terdaftar SEBELUM /bots/:botId — kalau tidak,
 // "fills" tertangkap sebagai botId dan endpoint mengembalikan 404.
+router.get("/price/test", async (req, res): Promise<void> => {
+  const adapterName = String(req.query["adapter"] ?? "jupiter");
+  const mint = String(req.query["mint"] ?? "").trim();
+  if (!mint) {
+    res.status(400).json({ error: "mint wajib diisi" });
+    return;
+  }
+  const adapter = getPriceAdapter(adapterName);
+  if (!adapter) {
+    res.status(400).json({ error: `adapter ${adapterName} tidak dikenal` });
+    return;
+  }
+  try {
+    const ref = await adapter.getPrice({ tokenMint: mint });
+    res.json(TestPriceFetchResponse.parse(ref));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    res.status(502).json({ error: msg });
+  }
+});
+
 router.get("/bots/fills", async (req, res): Promise<void> => {
   const qp = GetAllFillsQueryParams.safeParse(req.query);
   const limit = qp.success ? (qp.data.limit ?? 200) : 200;
@@ -164,6 +186,10 @@ router.put("/bots/:botId/config", async (req, res): Promise<void> => {
     strategy: parsed.data.strategy ?? "default",
     minBidPrice: parsed.data.minBidPrice,
     wallThreshold: parsed.data.wallThreshold,
+    priceAdapter: parsed.data.priceAdapter,
+    tokenMint: parsed.data.tokenMint,
+    minGapPct: parsed.data.minGapPct,
+    maxStaleMinutes: parsed.data.maxStaleMinutes,
   });
   botManager.persist();
 

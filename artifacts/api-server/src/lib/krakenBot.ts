@@ -1,3 +1,4 @@
+import { getPriceAdapter, type ReferencePrice } from "./priceAdapter";
 import KrakenClient from "kraken-api";
 import { logger } from "./logger";
 import { krakenRateLimiter } from "./krakenRateLimiter";
@@ -20,11 +21,20 @@ export interface BotConfig {
    *           berada di rentang [minBidPrice, maxBidPrice]; tanpa tembok →
    *           duduk di minBidPrice. Saat ini hanya didukung MEXC.
    */
-  strategy?: "default" | "pro";
+  strategy?: "default" | "pro" | "smart";
   /** Mode pro: harga bid terendah yang boleh dipasang. */
   minBidPrice?: string;
   /** Mode pro: volume minimum level bid untuk dianggap tembok (coin). */
   wallThreshold?: string;
+  /**
+   * Mode smart: top-of-book dengan batas atas DINAMIS dari harga referensi DEX.
+   * maxBid = refPrice × (1 − minGapPct/100). Harga referensi diambil dari
+   * priceAdapter (default: Jupiter). Harga basi > maxStaleMinutes → pause + alert.
+   */
+  priceAdapter?: string;
+  tokenMint?: string;
+  minGapPct?: string;
+  maxStaleMinutes?: number;
 }
 
 export interface BotLog {
@@ -310,6 +320,11 @@ export class KrakenBot {
   private seenTradeIds = new Set<string>();
   private onPersist?: () => void;
 
+  /** Mode smart: harga referensi terakhir yang BERHASIL diambil (untuk cek usia). */
+  private lastRefPrice: ReferencePrice | null = null;
+  /** Mode smart: apakah bot sudah di-pause karena harga referensi basi. */
+  private pausedForStalePrice = false;
+
   private running = false;
   private currentOrderId: string | null = null;
   private currentOrderPrice: string | null = null;
@@ -551,6 +566,13 @@ export class KrakenBot {
             await this.processNewTradesForOrder(orderId);
           }
         }
+      }
+
+      // ─── Mode SMART: top-of-book dengan max bid dinamis dari harga DEX ────────
+      if (this.config.strategy === "smart") {
+        await this.runSmartCycle(book, tickNum, topBidPriceNum);
+        this.consecutiveErrors = 0;
+        return;
       }
 
       // ─── Mode PRO: ikuti tembok bid (Kraken) ─────────────────────────────────
@@ -921,6 +943,182 @@ export class KrakenBot {
       }
       throw err;
     }
+  }
+
+  /**
+   * Mode SMART — top-of-book dengan batas atas dinamis dari harga referensi DEX.
+   *
+   * Aturan (disepakati):
+   *  1. maxBid = hargaReferensi × (1 − minGapPct/100), dihitung ULANG tiap siklus
+   *     (ikut naik/turun harga referensi).
+   *  2. Top-of-book: pasang 1 tick di atas bid tertinggi; di-outbid → naik 1 tick.
+   *  3. Tidak pernah melewati maxBid dinamis.
+   *  4. Deteksi tembok HANYA sebagai info di log (tidak mengubah posisi).
+   *  5. Harga referensi basi > maxStaleMinutes → pause + alert Telegram.
+   *  6. maxBid dinamis < bid tertinggi → pause (harga wajar tidak bisa bersaing).
+   */
+  private async runSmartCycle(
+    book: { bids: { price: string; volume: string }[] },
+    tickNum: number,
+    topBidPriceNum: number
+  ): Promise<void> {
+    const gapPct = parseFloat(this.config.minGapPct ?? "");
+    const staleMin = this.config.maxStaleMinutes ?? 60;
+
+    if (!isFinite(gapPct) || gapPct <= 0 || gapPct >= 100) {
+      this.addLog("warn", "Mode smart: minGapPct belum valid (harus 0–100) — siklus dilewati.");
+      return;
+    }
+
+    // ── 1. Ambil harga referensi (adapter). Gagal → pakai yang terakhir, cek usia.
+    let ref = this.lastRefPrice;
+    try {
+      const adapter = getPriceAdapter(this.config.priceAdapter ?? "jupiter");
+      if (!adapter) throw new Error(`adapter "${this.config.priceAdapter}" tidak dikenal`);
+      if (!this.config.tokenMint) throw new Error("tokenMint belum diisi");
+      ref = await adapter.getPrice({ tokenMint: this.config.tokenMint });
+      this.lastRefPrice = ref;
+      this.pausedForStalePrice = false;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.addLog("warn", `Harga referensi gagal diambil: ${msg}`);
+      if (!ref) {
+        this.addLog("warn", "Belum ada harga referensi sama sekali — siklus dilewati.");
+        return;
+      }
+    }
+
+    // ── 2. Cek usia harga referensi → pause + alert kalau basi.
+    const ageMin = (Date.now() - new Date(ref.fetchedAt).getTime()) / 60_000;
+    if (ageMin > staleMin) {
+      if (!this.pausedForStalePrice) {
+        this.pausedForStalePrice = true;
+        this.addLog("error", `Harga referensi basi ${ageMin.toFixed(0)} menit (>${staleMin}m) — bot pause.`);
+        this.setLastAction(`Pause — harga referensi basi ${ageMin.toFixed(0)}m`);
+        void sendTelegramEvent(
+          "circuitBreaker",
+          `⚠️ <b>[SMART:${this.id}]</b> Bot di-pause: harga referensi basi ${ageMin.toFixed(0)} menit (batas ${staleMin}m). Periksa sumber harga lalu Start ulang.`
+        );
+        // Batalkan order aktif supaya tidak tertinggal di harga yang tidak wajar.
+        if (this.currentOrderId) {
+          try {
+            await this.cancelOrder(this.currentOrderId);
+            invalidateOpenOrdersCache();
+            this.addLog("info", `Order ${this.currentOrderId} dibatalkan karena harga referensi basi`);
+          } catch { /* best effort */ }
+          this.currentOrderId = null;
+          this.currentOrderPrice = null;
+          this.currentOrderVolume = null;
+        }
+      }
+      return;
+    }
+
+    // ── 3. Hitung maxBid dinamis.
+    const refNum = parseFloat(ref.price);
+    if (!isFinite(refNum) || refNum <= 0) {
+      this.addLog("warn", "Mode smart: harga referensi tidak valid — siklus dilewati.");
+      return;
+    }
+    const dynamicMax = refNum * (1 - gapPct / 100);
+    const dynamicMaxStr = dynamicMax.toFixed(this.decimalPlaces(this.config.tickSize));
+
+    // Info tembok (hanya log — tidak mengubah posisi).
+    const threshold = parseFloat(this.config.wallThreshold ?? "0");
+    if (isFinite(threshold) && threshold > 0) {
+      const wall = book.bids.find((b) => (parseFloat(b.volume) || 0) >= threshold);
+      if (wall) {
+        this.addLog("info", `Smart: tembok terdeteksi di ${wall.price} (${wall.volume}) — info saja, posisi tetap top-of-book`);
+      }
+    }
+
+    // ── 4. Top-of-book, dibatasi dynamicMax.
+    const targetNum = topBidPriceNum + tickNum;
+
+    if (targetNum > dynamicMax) {
+      // Harga wajar tidak bisa bersaing → pause (mirip max-price pause di default).
+      this.topBidOwner = "other";
+      if (this.currentOrderId) {
+        const prev = this.currentOrderPrice;
+        const wasFilled = await this.cancelTrackedOrderKraken();
+        this.currentOrderId = null;
+        this.currentOrderPrice = null;
+        this.currentOrderVolume = null;
+        if (wasFilled) {
+          this.setLastAction("Order terisi saat max dinamis — fill dicatat");
+          return;
+        }
+        this.addLog("warn", `Max dinamis ${dynamicMaxStr} tercapai — order ${prev} dibatalkan, bot pause`);
+      }
+      this.setLastAction(`Pause — bid ${topBidPriceNum} melebihi max dinamis ${dynamicMaxStr}`);
+      this.addLog("warn", `Top bid ${topBidPriceNum} + tick > max dinamis ${dynamicMaxStr} (ref ${ref.price} − ${gapPct}%).`);
+      return;
+    }
+
+    const target = targetNum.toFixed(this.decimalPlaces(this.config.tickSize));
+
+    // Sudah di posisi target → diam.
+    if (this.currentOrderId && this.currentOrderPrice === target) {
+      this.topBidOwner = "bot";
+      this.setLastAction(`Smart: bertahan di ${target}`);
+      return;
+    }
+
+    // Pindah posisi: cancel order lama (deteksi fill dulu), lalu pasang baru.
+    if (this.currentOrderId) {
+      const prev = this.currentOrderPrice;
+      const wasFilled = await this.cancelTrackedOrderKraken();
+      this.currentOrderId = null;
+      this.currentOrderPrice = null;
+      this.currentOrderVolume = null;
+      if (wasFilled) {
+        this.setLastAction("Order terisi saat pindah posisi (smart) — fill dicatat");
+        return;
+      }
+      this.addLog("info", `Smart: pindah ${prev} → ${target} (max dinamis ${dynamicMaxStr})`);
+    } else {
+      this.addLog("info", `Smart: pasang di ${target} (max dinamis ${dynamicMaxStr})`);
+    }
+
+    const newOrderId = await this.placeOrder(this.config.pair, target, this.config.orderSize);
+    this.currentOrderId = newOrderId;
+    this.currentOrderPrice = target;
+    this.currentOrderVolume = this.config.orderSize;
+    this.topBidOwner = "bot";
+    this.setLastAction(`Smart: order di ${target}`);
+  }
+
+  /**
+   * Cancel order Kraken yang sedang dilacak + deteksi fill. Mirip
+   * cancelTrackedOrder di bot lain, tapi memakai checkOrderOpen/cancelOrder Kraken.
+   */
+  private async cancelTrackedOrderKraken(): Promise<boolean> {
+    if (!this.currentOrderId) return false;
+    const orderId = this.currentOrderId;
+    const price = this.currentOrderPrice ?? "0";
+    const configVolume = this.currentOrderVolume ?? this.config.orderSize;
+
+    const status = await this.checkOrderOpen(orderId);
+    if (!status.isOpen && status.reason === "filled") {
+      const actualVolume = status.executedQty ?? configVolume;
+      const isPartial = parseFloat(actualVolume) < parseFloat(configVolume) * 0.9995;
+      this.addLog("success", `Order ${orderId} ${isPartial ? "partial fill" : "terisi"} (terdeteksi saat cancel)`, { price, executedQty: actualVolume });
+      this.recordFill(orderId, price, actualVolume, isPartial);
+      return !isPartial;
+    }
+    if (!status.isOpen && status.reason === "canceled" && status.executedQty) {
+      this.addLog("success", `Order ${orderId} partial fill ${status.executedQty} sebelum dibatalkan`, { price });
+      this.recordFill(orderId, price, status.executedQty, true);
+      return false;
+    }
+    const partialQty = status.executedQty;
+    await this.cancelOrder(orderId);
+    invalidateOpenOrdersCache();
+    if (partialQty) {
+      this.addLog("success", `Order ${orderId} partial fill ${partialQty} sebelum dibatalkan`, { price });
+      this.recordFill(orderId, price, partialQty, true);
+    }
+    return false;
   }
 
   /**
