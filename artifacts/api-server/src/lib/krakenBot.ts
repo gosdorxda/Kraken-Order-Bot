@@ -1138,35 +1138,35 @@ export class KrakenBot {
       }
     }
 
-    // ── 4. Top-of-book, dibatasi dynamicMax.
-    const targetNum = topBidPriceNum + tickNum;
+    // ── 4. Tentukan target: top-of-book, dibatasi dynamicMax (hold-at-max).
+    //
+    // Kalau pesaing sudah di atas max dinamis, TIDAK pause — pasang tepat di
+    // max dinamis (harga wajar tertinggi). Kalau harga referensi turun,
+    // max dinamis ikut turun dan order langsung digeser ke bawah supaya
+    // tidak boncos. Kalau naik, ikut naik.
+    const topOfBookNum = topBidPriceNum + tickNum;
+    const holdingAtMax = topOfBookNum > dynamicMax;
+    const targetNum = holdingAtMax ? dynamicMax : topOfBookNum;
+    // PENTING: pembulatan max dinamis harus ke BAWAH (floor), bukan round.
+    // toFixed() membulatkan ke atas → bisa melewati max yang seharusnya,
+    // membuat bot membeli lebih mahal dari batas gap yang diizinkan.
+    const dpFactor = Math.pow(10, this.priceDp());
+    const target = holdingAtMax
+      ? (Math.floor(targetNum * dpFactor) / dpFactor).toFixed(this.priceDp())
+      : targetNum.toFixed(this.priceDp());
 
-    if (targetNum > dynamicMax) {
-      // Harga wajar tidak bisa bersaing → pause (mirip max-price pause di default).
+    if (holdingAtMax) {
       this.topBidOwner = "other";
-      if (this.currentOrderId) {
-        const prev = this.currentOrderPrice;
-        const wasFilled = await this.cancelTrackedOrderKraken();
-        this.currentOrderId = null;
-        this.currentOrderPrice = null;
-        this.currentOrderVolume = null;
-        if (wasFilled) {
-          this.setLastAction("Order terisi saat max dinamis — fill dicatat");
-          return;
-        }
-        this.addLog("warn", `Max dinamis ${dynamicMaxStr} tercapai — order ${prev} dibatalkan, bot pause`);
-      }
-      this.setLastAction(`Pause — bid ${topBidPriceNum} melebihi max dinamis ${dynamicMaxStr}`);
-      this.addLog("warn", `Top bid ${topBidPriceNum} + tick > max dinamis ${dynamicMaxStr} (ref ${dynamicMax.toFixed(Math.min(this.priceDp() + 2, 10))} − ${gapPct}%).`);
-      return;
     }
-
-    const target = targetNum.toFixed(this.priceDp());
 
     // Sudah di posisi target → diam.
     if (this.currentOrderId && this.currentOrderPrice === target) {
-      this.topBidOwner = "bot";
-      this.setLastAction(`Smart: bertahan di ${target}`);
+      if (!holdingAtMax) this.topBidOwner = "bot";
+      this.setLastAction(
+        holdingAtMax
+          ? `Smart: hold di max dinamis ${target}`
+          : `Smart: bertahan di ${target}`
+      );
       return;
     }
 
@@ -1181,17 +1181,29 @@ export class KrakenBot {
         this.setLastAction("Order terisi saat pindah posisi (smart) — fill dicatat");
         return;
       }
-      this.addLog("info", `Smart: pindah ${prev} → ${target} (max dinamis ${dynamicMaxStr})`);
+      // Flag apakah ini penyesuaian ke bawah (max turun) — penting untuk log.
+      const movedDown = prev != null && parseFloat(prev) > targetNum;
+      this.addLog(
+        movedDown ? "warn" : "info",
+        `Smart: pindah ${prev} → ${target} (${holdingAtMax ? "hold di max dinamis" : "top-of-book"}, max ${dynamicMaxStr})`
+      );
     } else {
-      this.addLog("info", `Smart: pasang di ${target} (max dinamis ${dynamicMaxStr})`);
+      this.addLog(
+        holdingAtMax ? "warn" : "info",
+        `Smart: pasang di ${target} (${holdingAtMax ? "hold di max dinamis" : "top-of-book"}, max ${dynamicMaxStr})`
+      );
     }
 
     const newOrderId = await this.placeOrder(this.config.pair, target, this.config.orderSize);
     this.currentOrderId = newOrderId;
     this.currentOrderPrice = target;
     this.currentOrderVolume = this.config.orderSize;
-    this.topBidOwner = "bot";
-    this.setLastAction(`Smart: order di ${target}`);
+    if (!holdingAtMax) this.topBidOwner = "bot";
+    this.setLastAction(
+      holdingAtMax
+        ? `Smart: hold di max dinamis ${target}`
+        : `Smart: order di ${target}`
+    );
   }
 
   /**

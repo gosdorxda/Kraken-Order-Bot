@@ -858,7 +858,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                 </FormItem>
               )} />
 
-              {!isPro && (
+              {!isPro && !isSmart && (
               <FormField control={form.control} name="holdAtMax" render={({ field }) => (
                 <FormItem className="rounded-lg border border-border px-3 py-2.5 space-y-0">
                   <div className="flex items-center justify-between gap-2">
