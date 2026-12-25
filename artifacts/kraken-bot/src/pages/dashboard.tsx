@@ -57,6 +57,7 @@ import {
   ShieldAlert, OctagonX, Search, X, Wand2, Filter, LayoutGrid, List as ListIcon, ExternalLink, RefreshCw,
 } from "lucide-react";
 import { useEnabledExchanges, useBotLayout, type ExchangeId } from "@/lib/preferences";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { touchBot, getTouchOrder } from "@/lib/botOrder";
 import {
   AlertDialog,
@@ -762,17 +763,17 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
               )}
 
               {isSmart && (
-                <FormItem>
-                  <FormLabel>Max Bid Price</FormLabel>
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Max Bid Price</p>
                   <div className="flex h-9 w-full rounded-md border border-dashed border-primary/40 bg-primary/5 px-3 py-1.5 text-sm font-mono items-center">
                     {smartMaxBid
                       ? <span className="text-primary font-semibold">{smartMaxBid}</span>
                       : <span className="text-muted-foreground">otomatis — isi mint lalu Test Fetch</span>}
                   </div>
-                  <FormDescription className="text-[11px]">
+                  <p className="text-[11px] text-muted-foreground">
                     Dihitung otomatis: harga referensi × (1 − gap%). Tidak perlu diisi manual.
-                  </FormDescription>
-                </FormItem>
+                  </p>
+                </div>
               )}
 
               <FormField control={form.control} name="tickSize" render={({ field }) => (
@@ -2527,7 +2528,9 @@ export default function Dashboard() {
         </div>
       )}
 
-      <BotDialog open={dialogOpen} onClose={closeDialog} editBot={editBot} />
+      <ErrorBoundary label="modal bot">
+        <BotDialog open={dialogOpen} onClose={closeDialog} editBot={editBot} />
+      </ErrorBoundary>
 
       <AlertDialog open={emergencyOpen} onOpenChange={setEmergencyOpen}>
         <AlertDialogContent>
