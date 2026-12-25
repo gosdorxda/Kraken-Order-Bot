@@ -244,6 +244,51 @@ export interface MarketTicker {
   low24h: string;
 }
 
+// ─── Presisi pair (pair_decimals dari Kraken) ───────────────────────────────────
+//
+// Kraken MENOLAK order kalau harga punya lebih desimal dari pair_decimals
+// ("Invalid price: ... price can only be specified up to N decimals").
+// Presisi ini berbeda tiap pair, jadi WAJIB diambil dari exchange — bukan
+// dari tickSize yang diisi user (bisa salah / terlalu presisi).
+
+const pairDecimalsCache = new Map<string, { dp: number; lotDp: number; fetchedAt: number }>();
+const PAIR_DECIMALS_TTL_MS = 3600_000; // presisi pair jarang berubah — cache 1 jam
+
+/**
+ * Ambil presisi harga & volume untuk satu pair Kraken dari AssetPairs.
+ * Return null kalau pair tidak ditemukan / API gagal (pemanggil fallback ke tickSize).
+ */
+export async function fetchKrakenPairPrecision(pair: string): Promise<{ priceDecimals: number; lotDecimals: number } | null> {
+  const cached = pairDecimalsCache.get(pair);
+  const now = Date.now();
+  if (cached && now - cached.fetchedAt < PAIR_DECIMALS_TTL_MS) {
+    return { priceDecimals: cached.dp, lotDecimals: cached.lotDp };
+  }
+
+  try {
+    const resp: any = await krakenRateLimiter.enqueue(
+      () => (sharedClient as any).api("AssetPairs", { pair }),
+      `AssetPairs(${pair})`
+    );
+    const result = resp?.result ?? {};
+    // Kraken bisa mengembalikan hasil di bawah key yang berbeda dari input
+    // (mis. input "EATUSD" tapi key "EATUSD" atau alternatif). Ambil entry pertama.
+    const info = Object.values(result).find(
+      (v: any) => v && typeof v === "object" && ("pair_decimals" in v || "lot_decimals" in v)
+    ) as any;
+    if (!info) return null;
+
+    const dp = typeof info.pair_decimals === "number" ? info.pair_decimals : null;
+    const lotDp = typeof info.lot_decimals === "number" ? info.lot_decimals : null;
+    if (dp == null) return null;
+
+    pairDecimalsCache.set(pair, { dp, lotDp: lotDp ?? 8, fetchedAt: now });
+    return { priceDecimals: dp, lotDecimals: lotDp ?? 8 };
+  } catch {
+    return null;
+  }
+}
+
 let marketCache: { data: MarketTicker[]; fetchedAt: number } | null = null;
 const MARKET_CACHE_TTL_MS = 10_000;
 
@@ -324,6 +369,32 @@ export class KrakenBot {
   private lastRefPrice: ReferencePrice | null = null;
   /** Mode smart: apakah bot sudah di-pause karena harga referensi basi. */
   private pausedForStalePrice = false;
+  /** Presisi harga dari Kraken (pair_decimals) — sumber acuan format harga. */
+  private pairPriceDecimals: number | null = null;
+
+  /**
+   * Jumlah desimal untuk memformat harga: pakai pair_decimals dari Kraken
+   * (sumber sebenarnya), fallback ke desimal tickSize kalau belum ter-fetch.
+   */
+  private priceDp(): number {
+    if (this.pairPriceDecimals != null) return this.pairPriceDecimals;
+    return this.decimalPlaces(this.config.tickSize);
+  }
+
+  private async ensurePairPrecision(): Promise<void> {
+    if (this.pairPriceDecimals != null) return;
+    const prec = await fetchKrakenPairPrecision(this.config.pair);
+    if (prec) {
+      this.pairPriceDecimals = prec.priceDecimals;
+      const tickDp = this.decimalPlaces(this.config.tickSize);
+      if (tickDp > prec.priceDecimals) {
+        this.addLog(
+          "warn",
+          `Presisi pair ${this.config.pair}: ${prec.priceDecimals} desimal (Kraken). Tick size kamu punya ${tickDp} desimal — harga akan dibulatkan ke ${prec.priceDecimals} desimal.`
+        );
+      }
+    }
+  }
 
   private running = false;
   private currentOrderId: string | null = null;
@@ -353,7 +424,10 @@ export class KrakenBot {
   }
 
   setConfig(cfg: BotConfig): void {
+    const pairChanged = cfg.pair !== this.config.pair;
     this.config = { ...cfg };
+    // Kalau pair berubah, presisi dari pair lama tidak berlaku lagi.
+    if (pairChanged) this.pairPriceDecimals = null;
   }
 
   getStatus(): BotStatus {
@@ -495,6 +569,10 @@ export class KrakenBot {
     this.cycleCount++;
 
     try {
+      // Presisi pair dari Kraken (pair_decimals) — WAJIB sebelum format harga.
+      // Kalau skip ini, order bisa ditolak ("price can only be specified up to N decimals").
+      await this.ensurePairPrecision();
+
       const book = await fetchOrderBook(this.config.pair);
       const topBid = book.bids[0];
       if (!topBid) {
@@ -592,7 +670,7 @@ export class KrakenBot {
           const optimalPrice = secondBidNum + tickNum;
           const gapInTicks = Math.round((myPrice - optimalPrice) / tickNum);
           if (gapInTicks >= 4) {
-            const formattedOptimal = optimalPrice.toFixed(this.decimalPlaces(this.config.tickSize));
+            const formattedOptimal = optimalPrice.toFixed(this.priceDp());
             const prevPrice = this.currentOrderPrice;
             const wasFilled = await this.cancelTrackedOrder();
             this.currentOrderId = null;
@@ -689,7 +767,7 @@ export class KrakenBot {
         this.addLog("info", `Cancelled order at ${prevPrice} — re-placing at ${targetPrice.toFixed(dp)}`);
       }
 
-      const formattedPrice = targetPrice.toFixed(this.decimalPlaces(this.config.tickSize));
+      const formattedPrice = targetPrice.toFixed(this.priceDp());
       const volume = await this.calculateVolume(targetPrice);
       const orderId = await this.placeOrder(this.config.pair, formattedPrice, volume);
       this.currentOrderId = orderId;
@@ -1021,7 +1099,7 @@ export class KrakenBot {
       return;
     }
     const dynamicMax = refNum * (1 - gapPct / 100);
-    const dynamicMaxStr = dynamicMax.toFixed(this.decimalPlaces(this.config.tickSize));
+    const dynamicMaxStr = dynamicMax.toFixed(this.priceDp());
 
     // Info tembok (hanya log — tidak mengubah posisi).
     const threshold = parseFloat(this.config.wallThreshold ?? "0");
@@ -1051,11 +1129,11 @@ export class KrakenBot {
         this.addLog("warn", `Max dinamis ${dynamicMaxStr} tercapai — order ${prev} dibatalkan, bot pause`);
       }
       this.setLastAction(`Pause — bid ${topBidPriceNum} melebihi max dinamis ${dynamicMaxStr}`);
-      this.addLog("warn", `Top bid ${topBidPriceNum} + tick > max dinamis ${dynamicMaxStr} (ref ${dynamicMax.toFixed(this.decimalPlaces(this.config.tickSize) + 2)} − ${gapPct}%).`);
+      this.addLog("warn", `Top bid ${topBidPriceNum} + tick > max dinamis ${dynamicMaxStr} (ref ${dynamicMax.toFixed(Math.min(this.priceDp() + 2, 10))} − ${gapPct}%).`);
       return;
     }
 
-    const target = targetNum.toFixed(this.decimalPlaces(this.config.tickSize));
+    const target = targetNum.toFixed(this.priceDp());
 
     // Sudah di posisi target → diam.
     if (this.currentOrderId && this.currentOrderPrice === target) {
