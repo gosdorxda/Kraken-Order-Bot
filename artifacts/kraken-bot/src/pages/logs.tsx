@@ -5,11 +5,11 @@ import {
 } from "@workspace/api-client-react";
 import {
   ScrollText, RefreshCw, AlertCircle, Info, CheckCircle2,
-  AlertTriangle, ChevronLeft, ChevronRight, CheckCheck,
+  AlertTriangle, ChevronLeft, ChevronRight, CheckCheck, BarChart3,
 } from "lucide-react";
 
 type Level = "all" | "info" | "warn" | "error" | "success";
-type Tab   = "activity" | "fills";
+type Tab   = "activity" | "fills" | "refprice";
 
 function LevelBadge({ level }: { level: string }) {
   switch (level) {
@@ -300,6 +300,135 @@ function Pagination({ page, totalPages, onPage, total }: { page: number; totalPa
   );
 }
 
+// ─── Ref Price Log tab ─────────────────────────────────────────────────────────
+// Khusus log harga referensi (dari adapter Jupiter/dll) — dipisah dari
+// activity log biasa supaya mudah diaudit tanpa tercampur log siklus bot.
+
+function RefPriceLog() {
+  const [botFilter, setBotFilter] = useState("all");
+  const [pageSize, setPageSize]   = useState<number>(50);
+  const [page, setPage]           = useState(1);
+
+  // Ambil SEMUA log lalu filter pesan "Harga referensi" di sisi klien.
+  // Backend belum punya endpoint khusus — pendekatan ini cukup dan sederhana.
+  const { data: all = [], isFetching, refetch } = useGetAllLogs(
+    { limit: 500 },
+    { query: { refetchInterval: 5000, queryKey: getGetAllLogsQueryKey({ limit: 500 }) } }
+  );
+
+  const data = useMemo(
+    () => all.filter((l) => l.message.startsWith("Harga referensi")),
+    [all]
+  );
+
+  const bots = useMemo(() => [...new Set(data.map((l) => l.botId))].sort(), [data]);
+
+  // Parse harga & sumber dari pesan: "Harga referensi (jupiter): $0.00078912"
+  const parse = (msg: string) => {
+    const m = msg.match(/^Harga referensi \(([^)]+)\):\s*\$([0-9.eE+-]+)/);
+    return m ? { source: m[1], price: m[2] } : null;
+  };
+
+  useEffect(() => { setPage(1); }, [botFilter, pageSize]);
+
+  const filtered = useMemo(() => data.filter((l) => {
+    if (botFilter !== "all" && l.botId !== botFilter) return false;
+    return true;
+  }), [data, botFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage   = Math.min(page, totalPages);
+  const paginated  = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 items-center">
+          <select
+            value={botFilter}
+            onChange={(e) => setBotFilter(e.target.value)}
+            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+          >
+            <option value="all">Semua bot</option>
+            {bots.map((b) => <option key={b} value={b}>{b}</option>)}
+          </select>
+          <span className="text-xs text-muted-foreground">{filtered.length} entri</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <select
+            value={pageSize}
+            onChange={(e) => setPageSize(Number(e.target.value))}
+            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+          >
+            {PAGE_SIZE_OPTIONS.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </div>
+      </div>
+
+      {paginated.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-2">
+          <BarChart3 className="w-8 h-8 opacity-30" />
+          <p className="text-sm">Belum ada log harga referensi</p>
+          <p className="text-xs opacity-70">Log muncul saat bot mode Smart mengambil harga & harganya berubah</p>
+        </div>
+      ) : (
+        <>
+          <div className="rounded-xl border border-border overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-border bg-muted/40 text-muted-foreground">
+                    <th className="text-left px-4 py-2.5 font-medium w-[150px]">Waktu</th>
+                    <th className="text-left px-3 py-2.5 font-medium w-[120px]">Bot</th>
+                    <th className="text-left px-3 py-2.5 font-medium">Harga Referensi</th>
+                    <th className="text-left px-3 py-2.5 font-medium w-[110px]">Sumber</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paginated.map((l, i) => {
+                    const p = parse(l.message);
+                    return (
+                      <tr key={`${l.botId}-${l.id}-${i}`} className="border-b border-border/50 last:border-0 hover:bg-muted/20">
+                        <td className="px-4 py-2 text-muted-foreground tabular-nums">{fmtTs(l.timestamp)}</td>
+                        <td className="px-3 py-2 font-mono font-medium">{l.botId}</td>
+                        <td className="px-3 py-2 font-mono font-semibold text-primary">
+                          {p ? `$${p.price}` : l.message}
+                        </td>
+                        <td className="px-3 py-2 text-muted-foreground">{p?.source ?? "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Pagination */}
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>Halaman {safePage} / {totalPages}</span>
+            <div className="flex gap-1">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={safePage <= 1}
+                className="px-2 py-1 rounded-md border border-border hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" /> Prev
+              </button>
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={safePage >= totalPages}
+                className="px-2 py-1 rounded-md border border-border hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1"
+              >
+                Next <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 // ─── Page root ────────────────────────────────────────────────────────────────
 export default function Logs() {
   const [tab, setTab] = useState<Tab>("activity");
@@ -339,10 +468,15 @@ export default function Logs() {
           <CheckCheck className="w-3.5 h-3.5" />
           Fill History
         </button>
+        <button onClick={() => setTab("refprice")}
+          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 ${tab === "refprice" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+          <BarChart3 className="w-3.5 h-3.5" />
+          Harga Referensi
+        </button>
       </div>
 
       {/* Tab content */}
-      {tab === "activity" ? <ActivityLog /> : <FillHistory />}
+      {tab === "activity" ? <ActivityLog /> : tab === "fills" ? <FillHistory /> : <RefPriceLog />}
     </div>
   );
 }

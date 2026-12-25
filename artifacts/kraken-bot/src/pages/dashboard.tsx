@@ -227,13 +227,14 @@ function PositionChip({ bot }: { bot: BotInstance }) {
   const { running, topBidOwner } = bot.status;
 
   // Ringkas & agak kotak — dipakai sejajar nama pair di header kartu.
-  const base = "inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-semibold border leading-none whitespace-nowrap shrink-0";
-  if (cb)                       return <span className={`${base} bg-red-500/15 border-red-500/40 text-red-400`} title="Circuit breaker aktif">CB</span>;
-  if (!running)                 return <span className={`${base} bg-muted/60 border-border text-muted-foreground`}>Stopped</span>;
-  if (paused)                   return <span className={`${base} bg-orange-500/15 border-orange-500/40 text-orange-400`} title="Target melebihi max bid — bot pause">Batas Maks</span>;
-  if (holding)                  return <span className={`${base} bg-blue-500/15 border-blue-500/40 text-blue-400`} title="Order ditahan di harga maksimum">Hold at Max</span>;
-  if (topBidOwner === "bot")    return <span className={`${base} bg-emerald-500/15 border-emerald-500/40 text-emerald-400`}>At Top</span>;
-  if (topBidOwner === "other")  return <span className={`${base} bg-amber-500/15 border-amber-500/40 text-amber-400`}>Outbid</span>;
+  // Background penuh + teks putih biar konsisten dengan badge mode di bawah.
+  const base = "inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-semibold leading-none whitespace-nowrap shrink-0";
+  if (cb)                       return <span className={`${base} bg-red-600 text-white`} title="Circuit breaker aktif">CB</span>;
+  if (!running)                 return <span className={`${base} bg-muted text-white`}>Stopped</span>;
+  if (paused)                   return <span className={`${base} bg-orange-600 text-white`} title="Target melebihi max bid — bot pause">Batas Maks</span>;
+  if (holding)                  return <span className={`${base} bg-blue-600 text-white`} title="Order ditahan di harga maksimum">Hold at Max</span>;
+  if (topBidOwner === "bot")    return <span className={`${base} bg-emerald-600 text-white`}>At Top</span>;
+  if (topBidOwner === "other")  return <span className={`${base} bg-amber-600 text-white`}>Outbid</span>;
   return <span className={`${base} bg-blue-500/15 border-blue-500/40 text-blue-400`}>No Order</span>;
 }
 
@@ -1055,7 +1056,7 @@ function VolumeDisplay({ data, pair, compact }: { data: MarketTicker[] | undefin
     return <span className="text-sky-400/80">{label}</span>;
   }
   return (
-    <div className="col-span-2 border-t border-border/30 pt-2 mt-0.5">
+    <div className="border-t border-border/30 pt-2 mt-0.5">
       <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Vol 24h</p>
       <p className="font-mono text-sm font-semibold text-sky-400/80 leading-tight">{label}</p>
     </div>
@@ -1167,6 +1168,37 @@ function PairExternalLink({ exchange, pair }: { exchange: string; pair: string }
       title={`Buka ${pair} di ${exchange}`}
     >
       <ExternalLink className="w-3 h-3" />
+    </a>
+  );
+}
+
+/** Nama pair yang sekaligus link ke halaman pair di exchange (tanpa ikon panah). */
+function BotNameLink({ exchange, pair, pairId }: { exchange: string; pair: string; pairId: string }) {
+  const url = pairUrl(exchange, pair);
+  const base = baseAssetOf(pairId);
+  const quote = quoteAssetOf(pairId);
+
+  const inner = (
+    <>
+      <span className="font-mono font-extrabold text-base tracking-tight truncate">{base}</span>
+      {quote && <span className="text-[11px] text-muted-foreground font-mono shrink-0">/{quote}</span>}
+    </>
+  );
+
+  if (!url) {
+    return <span className="inline-flex items-center gap-0.5 min-w-0" title={pairId}>{inner}</span>;
+  }
+
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      className="inline-flex items-center gap-0.5 min-w-0 hover:text-primary transition-colors"
+      title={`Buka ${pair} di ${exchange}`}
+    >
+      {inner}
     </a>
   );
 }
@@ -1347,13 +1379,9 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
         <div className="flex items-center gap-2.5 min-w-0">
           <ExchangeIcon exchange={config.exchange ?? "kraken"} size={36} />
           <div className="min-w-0 flex-1">
-            {/* Baris 1: nama pair + badge status */}
+            {/* Baris 1: nama pair (link ke exchange) + badge status */}
             <div className="flex items-center gap-1.5">
-              <span className="font-mono font-extrabold text-base tracking-tight truncate" title={id}>{baseAssetOf(id)}</span>
-              {quoteAssetOf(id) && (
-                <span className="text-[11px] text-muted-foreground font-mono shrink-0">/{quoteAssetOf(id)}</span>
-              )}
-              <PairExternalLink exchange={config.exchange ?? "kraken"} pair={config.pair} />
+              <BotNameLink exchange={config.exchange ?? "kraken"} pair={config.pair} pairId={id} />
               <PositionChip bot={bot} />
             </div>
             {/* Baris 2: tinggi selalu sama (min-h) supaya nama pair tidak "jedug".
@@ -1407,8 +1435,8 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
           <p className="font-mono text-sm font-semibold text-amber-400/80 leading-tight">{lockedUsd != null ? `~${lockedUsd}` : "—"}</p>
         </div>
         {config.strategy === "smart" && (
-          <div className="col-span-2 border-t border-border/30 pt-2 mt-0.5">
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Harga Referensi (Jupiter)</p>
+          <div className="border-t border-border/30 pt-2 mt-0.5">
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Harga Referensi</p>
             <p className="font-mono text-sm font-semibold text-primary leading-tight">
               {status.refPrice ? `$${fmtRefPrice(status.refPrice)}` : "—"}
             </p>
@@ -1452,11 +1480,11 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
       {/* Badges row */}
       {(config.oneShotMode || config.holdAtMax || cb || config.strategy === "pro" || config.strategy === "smart") && (
         <div className="px-4 pb-3 flex flex-wrap gap-1.5">
-          {config.strategy === "pro" && <span className="px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/40 text-[11px] font-semibold">🧱 pro</span>}
-          {config.strategy === "smart" && <span className="px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/40 text-[11px] font-semibold">🧠 smart</span>}
-          {config.oneShotMode && <span className="px-2 py-0.5 rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/40 text-[11px] font-semibold">🎯 one-shot</span>}
-          {config.holdAtMax && <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 border border-blue-500/40 text-[11px] font-semibold">📌 hold-at-max</span>}
-          {cb && <span className="px-2 py-0.5 rounded-md bg-red-500/15 text-red-300 border border-red-500/40 text-[11px] font-semibold">🔌 {status.consecutiveErrors} err</span>}
+          {config.strategy === "pro" && <span className="px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[11px] font-semibold">🧱 pro</span>}
+          {config.strategy === "smart" && <span className="px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[11px] font-semibold">🧠 smart</span>}
+          {config.oneShotMode && <span className="px-2 py-0.5 rounded-md bg-violet-600 text-white text-[11px] font-semibold">🎯 one-shot</span>}
+          {config.holdAtMax && <span className="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-semibold">📌 hold-at-max</span>}
+          {cb && <span className="px-2 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-semibold">🔌 {status.consecutiveErrors} err</span>}
         </div>
       )}
 
