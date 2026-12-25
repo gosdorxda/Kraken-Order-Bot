@@ -86,7 +86,7 @@ const configSchema = z.object({
   strategy: z.enum(["default", "pro", "smart"]).default("default"),
   pair: z.string().min(1, "Trading pair wajib diisi"),
   orderSize: z.string().min(1, "Jumlah coin wajib diisi"),
-  maxBidPrice: z.string().min(1, "Max bid price wajib diisi"),
+  maxBidPrice: z.string().optional(),
   tickSize: z.string().min(1, "Tick size wajib diisi"),
   checkIntervalMs: z.coerce.number().min(500, "Interval minimal 500ms"),
   oneShotMode: z.boolean().default(false),
@@ -106,6 +106,18 @@ const configSchema = z.object({
   if (rule && !rule.pattern.test(data.pair)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: rule.hint, path: ["pair"] });
   }
+  if (data.strategy === "smart") {
+    // maxBidPrice TIDAK dipakai di mode smart — jangan wajibkan.
+    if (!data.tokenMint || data.tokenMint.trim().length < 20) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Token mint wajib diisi (alamat kontrak)", path: ["tokenMint"] });
+    }
+    const gap = parseFloat(data.minGapPct ?? "");
+    if (!isFinite(gap) || gap <= 0 || gap >= 100) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Min gap harus di antara 0–100%", path: ["minGapPct"] });
+    }
+  } else if (!data.maxBidPrice) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Max bid price wajib diisi", path: ["maxBidPrice"] });
+  }
   if (data.strategy === "pro") {
     if (!data.minBidPrice || parseFloat(data.minBidPrice) <= 0) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Min bid wajib diisi untuk mode pro", path: ["minBidPrice"] });
@@ -114,8 +126,8 @@ const configSchema = z.object({
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Ambang tembok wajib diisi untuk mode pro", path: ["wallThreshold"] });
     }
     const min = parseFloat(data.minBidPrice ?? "");
-    const max = parseFloat(data.maxBidPrice);
-    if (isFinite(min) && isFinite(max) && min >= max) {
+    const max = parseFloat(data.maxBidPrice ?? "");
+    if (isFinite(min) && isFinite(max) && max > 0 && min >= max) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Min bid harus lebih kecil dari max bid", path: ["minBidPrice"] });
     }
   }
@@ -226,7 +238,7 @@ function PositionChip({ bot }: { bot: BotInstance }) {
 
 // --- Live market reference ----------------------------------------------------
 
-function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax, onTopBid }: { pair: string; exchange: "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin"; tickSize: string; maxBidPrice: string; holdAtMax?: boolean; onTopBid?: (rawTopBid: string) => void }) {
+function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax, onTopBid, isSmartMode }: { pair: string; exchange: "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin"; tickSize: string; maxBidPrice: string; holdAtMax?: boolean; onTopBid?: (rawTopBid: string) => void; isSmartMode?: boolean }) {
   const { data: book, isLoading } = useGetOrderBook(
     { pair, exchange },
     { query: { refetchInterval: 2000, enabled: pair.length > 0, queryKey: getGetOrderBookQueryKey({ pair, exchange }) } }
@@ -244,11 +256,11 @@ function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax, onTopBid 
       onTopBid(topBid);
     }
   }, [topBid, onTopBid]);
-  const exceedsMax = target != null && parseFloat(target) > parseFloat(maxBidPrice);
+  const exceedsMax = target != null && parseFloat(target) > parseFloat(maxBidPrice || "0");
   // Max bid berada DI BAWAH harga pasar -> bot tidak akan pernah bisa pasang order
-  const maxNum = parseFloat(maxBidPrice);
+  const maxNum = parseFloat(maxBidPrice || "0");
   const belowMarket =
-    topAsk != null && !isNaN(maxNum) && maxNum < parseFloat(topAsk);
+    topAsk != null && !isNaN(maxNum) && maxNum > 0 && maxNum < parseFloat(topAsk);
 
   if (!pair) return null;
   if (isLoading) return <div className="text-xs text-muted-foreground flex items-center gap-1 mt-2"><Loader2 className="w-3 h-3 animate-spin" /> Memuat data pasar…</div>;
@@ -285,7 +297,11 @@ function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax, onTopBid 
       {/* Footer info */}
       <div className="px-3 py-1.5 border-t border-border/60 text-[11px] text-muted-foreground flex items-center justify-between gap-2">
         <span>Tick <span className="font-mono text-foreground">{tickSize}</span></span>
-        <span>Max <span className="font-mono text-foreground">{maxBidPrice}</span></span>
+        <span>
+          {isSmartMode
+            ? <>Max <span className="font-mono text-foreground">{maxBidPrice || "—"}</span> <span className="opacity-70">(dinamis)</span></>
+            : <>Max <span className="font-mono text-foreground">{maxBidPrice}</span></>}
+        </span>
       </div>
       {exceedsMax && (
         <p className="flex items-center gap-1 px-3 py-2 text-red-400 text-[11px] bg-red-950/20 border-t border-red-700/30">
@@ -343,8 +359,18 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
   const isSmartSupported = watchExchange === "kraken";
   const isPro = watchStrategy === "pro" && isProSupported;
   const isSmart = watchStrategy === "smart" && isSmartSupported;
+  const watchMinGap = form.watch("minGapPct");
   const [testingPrice, setTestingPrice] = useState(false);
   const [priceTestResult, setPriceTestResult] = useState<{ price: string; source: string; fetchedAt: string } | null>(null);
+  // Estimasi max bid mode smart: harga referensi × (1 − gap%), dibulatkan ke presisi tick.
+  const smartMaxBid = (() => {
+    if (!priceTestResult) return null;
+    const ref = parseFloat(priceTestResult.price);
+    const gap = parseFloat(watchMinGap || "");
+    if (!isFinite(ref) || !isFinite(gap) || gap <= 0 || gap >= 100) return null;
+    const dp = (watchTick.split(".")[1] ?? "").length;
+    return (ref * (1 - gap / 100)).toFixed(dp);
+  })();
   const watchOrderSize = form.watch("orderSize");
   const exchangeHint = EXCHANGE_HINTS[watchExchange] ?? EXCHANGE_HINTS["kraken"]!;
   const isKraken = watchExchange === "kraken";
@@ -427,6 +453,11 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
 
   const onSubmit = (values: ConfigForm) => {
     const payload = { ...values };
+    // Mode smart tidak memakai maxBidPrice (dihitung dinamis dari harga DEX).
+    // Backend tetap butuh string — kirim placeholder "0" yang diabaikan logika smart.
+    if (payload.strategy === "smart" && !payload.maxBidPrice) {
+      payload.maxBidPrice = "0";
+    }
     if (isEdit) {
       updateConfig.mutate(
         { botId: editBot.id, data: payload },
@@ -457,7 +488,10 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+            {/* ── Section 1: Dasar ─────────────────────────────────────────── */}
+            <section className="space-y-4">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border/60 pb-1.5">1 · Exchange &amp; Strategi</h4>
 
             {/* Exchange selector */}
             <FormField control={form.control} name="exchange" render={({ field }) => (
@@ -621,10 +655,18 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                   </FormItem>
                 )} />
                 {priceTestResult && (
-                  <div className="rounded-md bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-xs">
-                    <span className="text-emerald-400 font-semibold">Harga: ${priceTestResult.price}</span>
-                    <span className="text-muted-foreground ml-2">· {priceTestResult.source}</span>
-                    <span className="text-muted-foreground ml-2">· {new Date(priceTestResult.fetchedAt).toLocaleTimeString("id-ID")}</span>
+                  <div className="rounded-md bg-emerald-500/10 border border-emerald-500/30 px-3 py-2 text-xs space-y-1">
+                    <div>
+                      <span className="text-emerald-400 font-semibold">Harga referensi: ${fmtRefPrice(priceTestResult.price)}</span>
+                      <span className="text-muted-foreground ml-2">· {priceTestResult.source}</span>
+                      <span className="text-muted-foreground ml-2">· {new Date(priceTestResult.fetchedAt).toLocaleTimeString("id-ID")}</span>
+                    </div>
+                    {smartMaxBid && (
+                      <div className="text-muted-foreground">
+                        Estimasi max bid: <span className="font-mono font-semibold text-foreground">{smartMaxBid}</span>
+                        <span className="ml-1">(= {priceTestResult.price} × (1 − {watchMinGap || "0"}%))</span>
+                      </div>
+                    )}
                   </div>
                 )}
                 <FormField control={form.control} name="maxStaleMinutes" render={({ field }) => (
@@ -636,17 +678,24 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                   </FormItem>
                 )} />
                 <p className="text-[11px] text-muted-foreground">
-                  Bot pasang 1 tick di atas bid tertinggi (top of book), tapi max bid = harga referensi × (1 − gap%). Harga referensi ikut naik/turun otomatis.
+                  Bot pasang 1 tick di atas bid tertinggi (top of book), tapi max bid = harga referensi × (1 − gap%). Harga referensi ikut naik/turun otomatis. Presisi harga mengikuti tick size pair — desimal berlebih dari API dibulatkan aman.
                 </p>
               </div>
             )}
+
+                </section>
+
+                {/* ── Section: Konfigurasi harga ──────────────────────────────── */}
+                <section className="space-y-4">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border/60 pb-1.5">2 · Harga &amp; Pair</h4>
 
             {/* Live market reference — langsung di bawah pilihan exchange */}
             <MarketRef
               pair={watchPair}
               exchange={watchExchange}
               tickSize={watchTick}
-              maxBidPrice={watchMax}
+              maxBidPrice={isSmart ? (smartMaxBid ?? "0") : (watchMax ?? "0")}
+              isSmartMode={isSmart}
               holdAtMax={form.watch("holdAtMax")}
               onTopBid={handleAutoFillMaxBid}
             />
@@ -689,6 +738,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                 </FormItem>
               )} />
 
+              {!isSmart && (
               <FormField control={form.control} name="maxBidPrice" render={({ field }) => (
                 <FormItem>
                   <FormLabel>Max Bid Price</FormLabel>
@@ -697,6 +747,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                       placeholder="otomatis dari top bid"
                       className={`font-mono ${!isEdit && !maxBidTouched && field.value ? "border-emerald-500/50" : ""}`}
                       {...field}
+                      value={field.value ?? ""}
                       onChange={(e) => { setMaxBidTouched(true); field.onChange(e); }}
                     />
                   </FormControl>
@@ -708,6 +759,21 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                   <FormMessage />
                 </FormItem>
               )} />
+              )}
+
+              {isSmart && (
+                <FormItem>
+                  <FormLabel>Max Bid Price</FormLabel>
+                  <div className="flex h-9 w-full rounded-md border border-dashed border-primary/40 bg-primary/5 px-3 py-1.5 text-sm font-mono items-center">
+                    {smartMaxBid
+                      ? <span className="text-primary font-semibold">{smartMaxBid}</span>
+                      : <span className="text-muted-foreground">otomatis — isi mint lalu Test Fetch</span>}
+                  </div>
+                  <FormDescription className="text-[11px]">
+                    Dihitung otomatis: harga referensi × (1 − gap%). Tidak perlu diisi manual.
+                  </FormDescription>
+                </FormItem>
+              )}
 
               <FormField control={form.control} name="tickSize" render={({ field }) => (
                 <FormItem>
@@ -770,6 +836,11 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                 <FormMessage />
               </FormItem>
             )} />
+            </section>
+
+            {/* ── Section 3: Lanjutan ───────────────────────────────────────── */}
+            <section className="space-y-4">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground border-b border-border/60 pb-1.5">3 · Lanjutan</h4>
 
             {/* Advanced options — satu baris: kiri / tengah / kanan */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -813,6 +884,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                 </FormItem>
               )} />
             </div>
+            </section>
 
             <div className="flex justify-end gap-2 pt-2 border-t border-border">
               <Button type="button" variant="ghost" onClick={onClose} disabled={isPending}>Batal</Button>
@@ -1098,6 +1170,14 @@ function PairExternalLink({ exchange, pair }: { exchange: string; pair: string }
   );
 }
 
+/** Format harga referensi agar tidak menampilkan desimal berlebihan dari API.
+ *  Maksimal 8 desimal, nol di belakang dibuang. */
+function fmtRefPrice(raw: string): string {
+  const v = parseFloat(raw);
+  if (!isFinite(v)) return raw;
+  return v.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
+}
+
 /** Tipe exchange yang dikenali endpoint orderbook. */
 type OrderBookExchange = "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin";
 
@@ -1346,9 +1426,10 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
       )}
 
       {/* Badges row */}
-      {(config.oneShotMode || config.holdAtMax || cb || config.strategy === "pro") && (
+      {(config.oneShotMode || config.holdAtMax || cb || config.strategy === "pro" || config.strategy === "smart") && (
         <div className="px-4 pb-3 flex flex-wrap gap-1.5">
-          {config.strategy === "pro" && <span className="px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/40 text-[11px] font-semibold">pro</span>}
+          {config.strategy === "pro" && <span className="px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/40 text-[11px] font-semibold">🧱 pro</span>}
+          {config.strategy === "smart" && <span className="px-2 py-0.5 rounded-md bg-primary/15 text-primary border border-primary/40 text-[11px] font-semibold">🧠 smart</span>}
           {config.oneShotMode && <span className="px-2 py-0.5 rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/40 text-[11px] font-semibold">🎯 one-shot</span>}
           {config.holdAtMax && <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-300 border border-blue-500/40 text-[11px] font-semibold">📌 hold-at-max</span>}
           {cb && <span className="px-2 py-0.5 rounded-md bg-red-500/15 text-red-300 border border-red-500/40 text-[11px] font-semibold">🔌 {status.consecutiveErrors} err</span>}

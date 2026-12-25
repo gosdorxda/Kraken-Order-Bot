@@ -136,7 +136,7 @@ export const createBotBodyMaxStaleMinutesDefault = 60;
 export const CreateBotBody = zod.object({
   "pair": zod.string(),
   "orderSize": zod.string(),
-  "maxBidPrice": zod.string(),
+  "maxBidPrice": zod.string().optional(),
   "tickSize": zod.string(),
   "checkIntervalMs": zod.number().default(createBotBodyCheckIntervalMsDefault),
   "oneShotMode": zod.boolean().default(createBotBodyOneShotModeDefault),
@@ -332,7 +332,7 @@ export const updateBotConfigBodyMaxStaleMinutesDefault = 60;
 export const UpdateBotConfigBody = zod.object({
   "pair": zod.string(),
   "orderSize": zod.string(),
-  "maxBidPrice": zod.string(),
+  "maxBidPrice": zod.string().optional(),
   "tickSize": zod.string(),
   "checkIntervalMs": zod.number().default(updateBotConfigBodyCheckIntervalMsDefault),
   "oneShotMode": zod.boolean().default(updateBotConfigBodyOneShotModeDefault),

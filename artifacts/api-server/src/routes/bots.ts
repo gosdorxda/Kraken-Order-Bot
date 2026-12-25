@@ -92,13 +92,21 @@ router.post("/bots", async (req, res): Promise<void> => {
   const config = {
     pair: parsed.data.pair,
     orderSize: parsed.data.orderSize,
-    maxBidPrice: parsed.data.maxBidPrice,
+    // Mode smart tidak memakai maxBidPrice — placeholder "0" diabaikan logika smart.
+    maxBidPrice: parsed.data.maxBidPrice ?? (parsed.data.strategy === "smart" ? "0" : ""),
     tickSize: parsed.data.tickSize,
     checkIntervalMs: parsed.data.checkIntervalMs ?? 3000,
     oneShotMode: parsed.data.oneShotMode ?? false,
     holdAtMax: parsed.data.holdAtMax ?? false,
     maxConsecutiveErrors: parsed.data.maxConsecutiveErrors ?? 5,
     exchange: parsed.data.exchange,
+    strategy: parsed.data.strategy ?? "default",
+    minBidPrice: parsed.data.minBidPrice,
+    wallThreshold: parsed.data.wallThreshold,
+    priceAdapter: parsed.data.priceAdapter,
+    tokenMint: parsed.data.tokenMint,
+    minGapPct: parsed.data.minGapPct,
+    maxStaleMinutes: parsed.data.maxStaleMinutes,
   };
 
   try {
@@ -176,7 +184,7 @@ router.put("/bots/:botId/config", async (req, res): Promise<void> => {
   bot.setConfig({
     pair: parsed.data.pair,
     orderSize: parsed.data.orderSize,
-    maxBidPrice: parsed.data.maxBidPrice,
+    maxBidPrice: parsed.data.maxBidPrice ?? (parsed.data.strategy === "smart" ? "0" : ""),
     tickSize: parsed.data.tickSize,
     checkIntervalMs: parsed.data.checkIntervalMs ?? 3000,
     oneShotMode: parsed.data.oneShotMode ?? false,

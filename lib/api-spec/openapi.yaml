@@ -1034,7 +1034,7 @@ components:
 
     BotConfigInput:
       type: object
-      required: [pair, orderSize, maxBidPrice, tickSize]
+      required: [pair, orderSize, tickSize]
       properties:
         pair:
           type: string

@@ -114,7 +114,7 @@ export const BotConfigInputStrategy = {
 export interface BotConfigInput {
   pair: string;
   orderSize: string;
-  maxBidPrice: string;
+  maxBidPrice?: string;
   tickSize: string;
   checkIntervalMs?: number;
   oneShotMode?: boolean;

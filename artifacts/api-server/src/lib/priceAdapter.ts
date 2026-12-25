@@ -46,7 +46,12 @@ export class JupiterPriceAdapter implements PriceAdapter {
     }
 
     const url = `${JUPITER_PRICE_URL}?ids=${encodeURIComponent(mint)}`;
-    const resp = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    // API key OPSIONAL: tanpa key = keyless (0,5 req/detik, cukup untuk bot dengan
+    // cache 30 detik). Isi env JUPITER_API_KEY untuk limit lebih tinggi.
+    const apiKey = process.env["JUPITER_API_KEY"] ?? "";
+    const headers: Record<string, string> = { Accept: "application/json" };
+    if (apiKey) headers["x-api-key"] = apiKey;
+    const resp = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
     if (!resp.ok) {
       const text = await resp.text();
       throw new Error(`Jupiter Price API error ${resp.status}: ${text.slice(0, 200)}`);

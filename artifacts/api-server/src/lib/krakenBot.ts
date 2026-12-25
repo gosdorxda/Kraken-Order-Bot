@@ -1051,7 +1051,7 @@ export class KrakenBot {
         this.addLog("warn", `Max dinamis ${dynamicMaxStr} tercapai — order ${prev} dibatalkan, bot pause`);
       }
       this.setLastAction(`Pause — bid ${topBidPriceNum} melebihi max dinamis ${dynamicMaxStr}`);
-      this.addLog("warn", `Top bid ${topBidPriceNum} + tick > max dinamis ${dynamicMaxStr} (ref ${ref.price} − ${gapPct}%).`);
+      this.addLog("warn", `Top bid ${topBidPriceNum} + tick > max dinamis ${dynamicMaxStr} (ref ${dynamicMax.toFixed(this.decimalPlaces(this.config.tickSize) + 2)} − ${gapPct}%).`);
       return;
     }
 
