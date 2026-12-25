@@ -116,7 +116,9 @@ export const ListBotsResponseItem = zod.object({
   "lastAction": zod.string().nullable(),
   "lastActionAt": zod.string().nullable(),
   "circuitBreakerTripped": zod.boolean(),
-  "consecutiveErrors": zod.number()
+  "consecutiveErrors": zod.number(),
+  "priceDecimals": zod.number().nullish().describe('Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.'),
+  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.')
 })
 })
 export const ListBotsResponse = zod.array(ListBotsResponseItem)
@@ -199,7 +201,9 @@ export const GetBotResponse = zod.object({
   "lastAction": zod.string().nullable(),
   "lastActionAt": zod.string().nullable(),
   "circuitBreakerTripped": zod.boolean(),
-  "consecutiveErrors": zod.number()
+  "consecutiveErrors": zod.number(),
+  "priceDecimals": zod.number().nullish().describe('Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.'),
+  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.')
 })
 })
 
@@ -258,7 +262,9 @@ export const StartBotResponse = zod.object({
   "lastAction": zod.string().nullable(),
   "lastActionAt": zod.string().nullable(),
   "circuitBreakerTripped": zod.boolean(),
-  "consecutiveErrors": zod.number()
+  "consecutiveErrors": zod.number(),
+  "priceDecimals": zod.number().nullish().describe('Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.'),
+  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.')
 })
 })
 
@@ -309,7 +315,9 @@ export const StopBotResponse = zod.object({
   "lastAction": zod.string().nullable(),
   "lastActionAt": zod.string().nullable(),
   "circuitBreakerTripped": zod.boolean(),
-  "consecutiveErrors": zod.number()
+  "consecutiveErrors": zod.number(),
+  "priceDecimals": zod.number().nullish().describe('Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.'),
+  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.')
 })
 })
 
@@ -387,7 +395,9 @@ export const UpdateBotConfigResponse = zod.object({
   "lastAction": zod.string().nullable(),
   "lastActionAt": zod.string().nullable(),
   "circuitBreakerTripped": zod.boolean(),
-  "consecutiveErrors": zod.number()
+  "consecutiveErrors": zod.number(),
+  "priceDecimals": zod.number().nullish().describe('Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.'),
+  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.')
 })
 })
 

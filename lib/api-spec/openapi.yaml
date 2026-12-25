@@ -1106,6 +1106,12 @@ components:
           type: boolean
         consecutiveErrors:
           type: integer
+        priceDecimals:
+          type: ["integer", "null"]
+          description: Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.
+        dynamicMaxPrice:
+          type: ["string", "null"]
+          description: Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.
 
     BotInstance:
       type: object

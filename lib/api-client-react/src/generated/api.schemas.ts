@@ -158,6 +158,16 @@ export interface BotStatus {
   lastActionAt: string | null;
   circuitBreakerTripped: boolean;
   consecutiveErrors: number;
+  /**
+     * Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.
+     * @nullable
+     */
+  priceDecimals?: number | null;
+  /**
+     * Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.
+     * @nullable
+     */
+  dynamicMaxPrice?: string | null;
 }
 
 export interface BotInstance {

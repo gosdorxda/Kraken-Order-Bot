@@ -283,15 +283,15 @@ function MarketRef({ pair, exchange, tickSize, maxBidPrice, holdAtMax, onTopBid,
       <div className="grid grid-cols-3 divide-x divide-border">
         <div className="px-2 py-3 text-center">
           <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">Top Bid</p>
-          <p className="mt-1 font-mono text-base sm:text-lg font-semibold text-emerald-400 tabular-nums break-all">{topBid ?? "—"}</p>
+          <p className="mt-1 font-mono text-base sm:text-lg font-semibold text-emerald-400 tabular-nums break-all">{topBid ? fmtPrice(topBid, undefined) : "—"}</p>
         </div>
         <div className="px-2 py-3 text-center">
           <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">Top Ask</p>
-          <p className="mt-1 font-mono text-base sm:text-lg font-semibold text-red-400 tabular-nums break-all">{topAsk ?? "—"}</p>
+          <p className="mt-1 font-mono text-base sm:text-lg font-semibold text-red-400 tabular-nums break-all">{topAsk ? fmtPrice(topAsk, undefined) : "—"}</p>
         </div>
         <div className={`px-2 py-3 text-center ${exceedsMax ? "bg-red-950/20" : ""}`}>
           <p className={`text-[11px] uppercase tracking-wider font-medium ${exceedsMax ? "text-red-400" : "text-primary"}`}>Target Kita</p>
-          <p className={`mt-1 font-mono text-base sm:text-lg font-semibold tabular-nums break-all ${exceedsMax ? "text-red-400" : "text-primary"}`}>{target ?? "—"}</p>
+          <p className={`mt-1 font-mono text-base sm:text-lg font-semibold tabular-nums break-all ${exceedsMax ? "text-red-400" : "text-primary"}`}>{target ? fmtPrice(target, undefined) : "—"}</p>
         </div>
       </div>
 
@@ -1179,6 +1179,16 @@ function fmtRefPrice(raw: string): string {
   return v.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
 }
 
+/** Format harga untuk tampilan: bulatkan ke presisi pair kalau diketahui,
+ *  buang nol di belakang. Kalau presisi tidak ada, tampilkan apa adanya. */
+function fmtPrice(raw: string | null | undefined, dp: number | null | undefined): string {
+  if (!raw) return "—";
+  const v = parseFloat(raw);
+  if (!isFinite(v)) return raw;
+  const d = dp != null && dp >= 0 ? dp : Math.max(0, (raw.split(".")[1] ?? "").length);
+  return v.toFixed(d).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
+}
+
 /** Tipe exchange yang dikenali endpoint orderbook. */
 type OrderBookExchange = "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin";
 
@@ -1380,13 +1390,13 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
       >
         <div>
           <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Order</p>
-          <p className="font-mono text-sm font-bold text-primary leading-tight">{status.currentOrderPrice ?? "—"}</p>
+          <p className="font-mono text-sm font-bold text-primary leading-tight">{fmtPrice(status.currentOrderPrice, status.priceDecimals)}</p>
           <p className="font-mono text-[11px] text-muted-foreground">· {status.currentOrderVolume ?? config.orderSize}</p>
         </div>
         <div>
           <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Top Bid</p>
-          <p className="font-mono text-sm font-bold text-emerald-400 leading-tight">{status.topBidPrice ?? "—"}</p>
-          <p className="font-mono text-[11px] text-muted-foreground">max {config.maxBidPrice}</p>
+          <p className="font-mono text-sm font-bold text-emerald-400 leading-tight">{fmtPrice(status.topBidPrice, status.priceDecimals)}</p>
+          <p className="font-mono text-[11px] text-muted-foreground">max {config.strategy === "smart" ? (status.dynamicMaxPrice ? fmtPrice(status.dynamicMaxPrice, status.priceDecimals) : "dinamis…") : fmtPrice(config.maxBidPrice, status.priceDecimals)}</p>
         </div>
         <div>
           <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Siklus</p>
@@ -1614,7 +1624,7 @@ function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) 
   );
   const orderCell = (
     <div className="font-mono text-xs min-w-0">
-      <span className="text-foreground font-semibold">{status.currentOrderPrice ?? "—"}</span>
+      <span className="text-foreground font-semibold">{fmtPrice(status.currentOrderPrice, status.priceDecimals)}</span>
       {status.currentOrderPrice && (
         <span className="text-muted-foreground"> × {status.currentOrderVolume ?? config.orderSize}</span>
       )}
@@ -1625,8 +1635,8 @@ function BotRow({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) 
   );
   const bidCell = (
     <div className="font-mono text-xs min-w-0">
-      <span className="text-emerald-400">{status.topBidPrice ?? "—"}</span>
-      <span className="block text-[11px] text-muted-foreground">max {config.maxBidPrice}</span>
+      <span className="text-emerald-400">{fmtPrice(status.topBidPrice, status.priceDecimals)}</span>
+      <span className="block text-[11px] text-muted-foreground">max {config.strategy === "smart" ? (status.dynamicMaxPrice ? fmtPrice(status.dynamicMaxPrice, status.priceDecimals) : "dinamis…") : fmtPrice(config.maxBidPrice, status.priceDecimals)}</span>
     </div>
   );
   const volCell = (

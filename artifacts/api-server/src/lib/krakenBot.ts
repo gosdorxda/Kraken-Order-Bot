@@ -68,6 +68,10 @@ export interface BotStatus {
   lastActionAt: string | null;
   circuitBreakerTripped: boolean;
   consecutiveErrors: number;
+  /** Presisi harga pair (pair_decimals Kraken / dari exchange). Untuk format tampilan. */
+  priceDecimals?: number | null;
+  /** Mode smart: max bid dinamis terakhir (untuk tampilan di kartu bot). */
+  dynamicMaxPrice?: string | null;
 }
 
 // ─── Shared Kraken client ─────────────────────────────────────────────────────
@@ -371,6 +375,8 @@ export class KrakenBot {
   private pausedForStalePrice = false;
   /** Presisi harga dari Kraken (pair_decimals) — sumber acuan format harga. */
   private pairPriceDecimals: number | null = null;
+  /** Mode smart: max bid dinamis terakhir (ref × (1 − gap)) untuk tampilan di UI. */
+  private lastDynamicMax: string | null = null;
 
   /**
    * Jumlah desimal untuk memformat harga: pakai pair_decimals dari Kraken
@@ -443,6 +449,8 @@ export class KrakenBot {
       lastActionAt: this.lastActionAt,
       circuitBreakerTripped: this.circuitBreakerTripped,
       consecutiveErrors: this.consecutiveErrors,
+      priceDecimals: this.pairPriceDecimals,
+      dynamicMaxPrice: this.lastDynamicMax,
     };
   }
 
@@ -1054,9 +1062,20 @@ export class KrakenBot {
       const adapter = getPriceAdapter(this.config.priceAdapter ?? "jupiter");
       if (!adapter) throw new Error(`adapter "${this.config.priceAdapter}" tidak dikenal`);
       if (!this.config.tokenMint) throw new Error("tokenMint belum diisi");
+      const prevRef = this.lastRefPrice;
       ref = await adapter.getPrice({ tokenMint: this.config.tokenMint });
       this.lastRefPrice = ref;
       this.pausedForStalePrice = false;
+      // Log HANYA saat harga berubah (bukan tiap siklus) supaya activity log
+      // tidak dibanjiri entry identik tiap 6 detik.
+      if (!prevRef || prevRef.price !== ref.price) {
+        const dp = this.pairPriceDecimals != null ? Math.min(this.pairPriceDecimals + 2, 10) : 8;
+        this.addLog(
+          "info",
+          `Harga referensi (${ref.source}): $${parseFloat(ref.price).toFixed(dp)}`,
+          { tokenMint: this.config.tokenMint, source: ref.source }
+        );
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       this.addLog("warn", `Harga referensi gagal diambil: ${msg}`);
@@ -1100,6 +1119,7 @@ export class KrakenBot {
     }
     const dynamicMax = refNum * (1 - gapPct / 100);
     const dynamicMaxStr = dynamicMax.toFixed(this.priceDp());
+    this.lastDynamicMax = dynamicMaxStr;
 
     // Info tembok (hanya log — tidak mengubah posisi).
     const threshold = parseFloat(this.config.wallThreshold ?? "0");
