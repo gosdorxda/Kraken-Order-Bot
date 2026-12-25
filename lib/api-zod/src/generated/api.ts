@@ -103,7 +103,8 @@ export const ListBotsResponseItem = zod.object({
   "priceAdapter": zod.string().optional().describe('Mode smart — sumber harga referensi (mis. jupiter).'),
   "tokenMint": zod.string().optional().describe('Mode smart — alamat mint token di jaringan sumber harga.'),
   "minGapPct": zod.string().optional().describe('Mode smart — jarak minimal (%) antara bid bot dan harga referensi.'),
-  "maxStaleMinutes": zod.number().default(listBotsResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).')
+  "maxStaleMinutes": zod.number().default(listBotsResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).'),
+  "rivalThreshold": zod.string().optional().describe('Mode smart (varian tembok) — ambang pesaing (coin). Pesaing di atas posisi bot dengan volume di bawah nilai ini diabaikan.')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -153,7 +154,8 @@ export const CreateBotBody = zod.object({
   "priceAdapter": zod.string().optional(),
   "tokenMint": zod.string().optional(),
   "minGapPct": zod.string().optional(),
-  "maxStaleMinutes": zod.number().default(createBotBodyMaxStaleMinutesDefault)
+  "maxStaleMinutes": zod.number().default(createBotBodyMaxStaleMinutesDefault),
+  "rivalThreshold": zod.string().optional()
 })
 
 
@@ -190,7 +192,8 @@ export const GetBotResponse = zod.object({
   "priceAdapter": zod.string().optional().describe('Mode smart — sumber harga referensi (mis. jupiter).'),
   "tokenMint": zod.string().optional().describe('Mode smart — alamat mint token di jaringan sumber harga.'),
   "minGapPct": zod.string().optional().describe('Mode smart — jarak minimal (%) antara bid bot dan harga referensi.'),
-  "maxStaleMinutes": zod.number().default(getBotResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).')
+  "maxStaleMinutes": zod.number().default(getBotResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).'),
+  "rivalThreshold": zod.string().optional().describe('Mode smart (varian tembok) — ambang pesaing (coin). Pesaing di atas posisi bot dengan volume di bawah nilai ini diabaikan.')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -253,7 +256,8 @@ export const StartBotResponse = zod.object({
   "priceAdapter": zod.string().optional().describe('Mode smart — sumber harga referensi (mis. jupiter).'),
   "tokenMint": zod.string().optional().describe('Mode smart — alamat mint token di jaringan sumber harga.'),
   "minGapPct": zod.string().optional().describe('Mode smart — jarak minimal (%) antara bid bot dan harga referensi.'),
-  "maxStaleMinutes": zod.number().default(startBotResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).')
+  "maxStaleMinutes": zod.number().default(startBotResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).'),
+  "rivalThreshold": zod.string().optional().describe('Mode smart (varian tembok) — ambang pesaing (coin). Pesaing di atas posisi bot dengan volume di bawah nilai ini diabaikan.')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -308,7 +312,8 @@ export const StopBotResponse = zod.object({
   "priceAdapter": zod.string().optional().describe('Mode smart — sumber harga referensi (mis. jupiter).'),
   "tokenMint": zod.string().optional().describe('Mode smart — alamat mint token di jaringan sumber harga.'),
   "minGapPct": zod.string().optional().describe('Mode smart — jarak minimal (%) antara bid bot dan harga referensi.'),
-  "maxStaleMinutes": zod.number().default(stopBotResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).')
+  "maxStaleMinutes": zod.number().default(stopBotResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).'),
+  "rivalThreshold": zod.string().optional().describe('Mode smart (varian tembok) — ambang pesaing (coin). Pesaing di atas posisi bot dengan volume di bawah nilai ini diabaikan.')
 }),
   "status": zod.object({
   "running": zod.boolean(),
@@ -361,7 +366,8 @@ export const UpdateBotConfigBody = zod.object({
   "priceAdapter": zod.string().optional(),
   "tokenMint": zod.string().optional(),
   "minGapPct": zod.string().optional(),
-  "maxStaleMinutes": zod.number().default(updateBotConfigBodyMaxStaleMinutesDefault)
+  "maxStaleMinutes": zod.number().default(updateBotConfigBodyMaxStaleMinutesDefault),
+  "rivalThreshold": zod.string().optional()
 })
 
 export const updateBotConfigResponseConfigCheckIntervalMsDefault = 3000;
@@ -390,7 +396,8 @@ export const UpdateBotConfigResponse = zod.object({
   "priceAdapter": zod.string().optional().describe('Mode smart — sumber harga referensi (mis. jupiter).'),
   "tokenMint": zod.string().optional().describe('Mode smart — alamat mint token di jaringan sumber harga.'),
   "minGapPct": zod.string().optional().describe('Mode smart — jarak minimal (%) antara bid bot dan harga referensi.'),
-  "maxStaleMinutes": zod.number().default(updateBotConfigResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).')
+  "maxStaleMinutes": zod.number().default(updateBotConfigResponseConfigMaxStaleMinutesDefault).describe('Mode smart — batas usia harga referensi sebelum bot pause (menit).'),
+  "rivalThreshold": zod.string().optional().describe('Mode smart (varian tembok) — ambang pesaing (coin). Pesaing di atas posisi bot dengan volume di bawah nilai ini diabaikan.')
 }),
   "status": zod.object({
   "running": zod.boolean(),

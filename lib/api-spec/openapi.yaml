@@ -1031,6 +1031,9 @@ components:
           type: integer
           default: 10
           description: Mode smart — batas usia harga referensi sebelum bot pause (menit).
+        rivalThreshold:
+          type: string
+          description: Mode smart (varian tembok) — ambang pesaing (coin). Pesaing di atas posisi bot dengan volume di bawah nilai ini diabaikan.
 
     BotConfigInput:
       type: object
@@ -1078,6 +1081,8 @@ components:
         maxStaleMinutes:
           type: integer
           default: 10
+        rivalThreshold:
+          type: string
 
     BotStatus:
       type: object

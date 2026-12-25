@@ -35,6 +35,12 @@ export interface BotConfig {
   tokenMint?: string;
   minGapPct?: string;
   maxStaleMinutes?: number;
+  /**
+   * Mode smart (varian tembok): ambang pesaing. Pesaing di atas posisi bot
+   * dengan volume < nilai ini DIABAIKAN (tidak ikut naik). Pesaing >= nilai ini
+   * dan masih di bawah max dinamis baru diikuti.
+   */
+  rivalThreshold?: string;
   /** Default batas usia harga: 10 menit. Cukup toleran untuk gangguan API sesaat,
    *  tapi cukup cepat untuk token kecil yang bisa dump dalam hitungan menit. */
 }
@@ -127,10 +133,11 @@ async function getOpenOrdersCached(): Promise<Record<string, unknown>> {
 }
 
 export async function fetchOrderBook(
-  pair: string
+  pair: string,
+  depth = 15
 ): Promise<{ bids: { price: string; volume: string }[]; asks: { price: string; volume: string }[] }> {
   const resp: any = await krakenRateLimiter.enqueue(
-    () => (sharedClient as any).api("Depth", { pair, count: 10 }),
+    () => (sharedClient as any).api("Depth", { pair, count: depth }),
     `Depth(${pair})`
   );
   const data = resp.result[Object.keys(resp.result)[0]];
@@ -1039,6 +1046,122 @@ export class KrakenBot {
   }
 
   /**
+   * Mode SMART varian TEMBOK — posisi ditentukan tembok bid di rentang
+   * [minBid, maxDinamis], bukan top-of-book.
+   *
+   * Aturan (disepakati):
+   *  1. Buang volume order sendiri dari depth (supaya tidak terbaca tembok).
+   *  2. Tembok = level bid volume >= wallThreshold di rentang [minBid, maxDinamis].
+   *  3. Ada tembok → pasang 1 tick di atas tembok TERATAS.
+   *  4. Tidak ada tembok → duduk di minBid.
+   *  5. Pesaing di atas posisi kita dengan volume < rivalThreshold → ABAIKAN
+   *     (tetap di posisi, tidak ikut naik).
+   *  6. Pesaing >= rivalThreshold dan masih di bawah maxDinamis → ikut naik
+   *     1 tick di atas pesaing tersebut.
+   *  7. Pesaing >= rivalThreshold tapi di ATAS maxDinamis → tidak ikut
+   *     (tetap di atas tembok / minBid).
+   *  8. Harga referensi turun → maxDinamis turun → posisi ikut turun.
+   */
+  private async runSmartWallCycle(
+    book: { bids: { price: string; volume: string }[] },
+    tickNum: number,
+    dynamicMax: number,
+    dynamicMaxStr: string,
+    topBidPriceNum: number,
+    minBidNum: number,
+    wallThreshold: number
+  ): Promise<void> {
+    const rivalThreshold = parseFloat(this.config.rivalThreshold ?? "0");
+    const hasRivalThreshold = isFinite(rivalThreshold) && rivalThreshold > 0;
+
+    // 1. Buang volume order sendiri dari depth.
+    const myPriceStr = this.currentOrderPrice;
+    const myVol = this.currentOrderVolume != null ? parseFloat(this.currentOrderVolume) : 0;
+    const levels = book.bids.map((l) => {
+      let vol = parseFloat(l.volume) || 0;
+      const price = parseFloat(l.price);
+      if (myPriceStr != null && myVol > 0 && Math.abs(price - parseFloat(myPriceStr)) < 1e-12) {
+        vol = Math.max(0, vol - myVol);
+      }
+      return { price, vol };
+    });
+
+    // 2. Tembok di rentang [minBid, maxDinamis].
+    const walls = levels.filter(
+      (l) => l.vol >= wallThreshold && l.price >= minBidNum && l.price <= dynamicMax
+    );
+
+    // 3 & 4. Target dasar: 1 tick di atas tembok teratas, atau minBid.
+    let targetNum: number;
+    let reason: string;
+    if (walls.length > 0) {
+      const topWall = Math.max(...walls.map((w) => w.price));
+      targetNum = Math.min(topWall + tickNum, dynamicMax);
+      reason = `tembok ${walls.length} level, teratas ${topWall}`;
+    } else {
+      targetNum = minBidNum;
+      reason = "tanpa tembok → min bid";
+    }
+    targetNum = Math.max(targetNum, minBidNum);
+
+    // 5, 6, 7. Cek pesaing di atas posisi kita.
+    if (hasRivalThreshold) {
+      const rivalsAbove = levels.filter(
+        (l) => l.price > targetNum && l.vol >= rivalThreshold
+      );
+      if (rivalsAbove.length > 0) {
+        const topRival = Math.max(...rivalsAbove.map((r) => r.price));
+        if (topRival < dynamicMax) {
+          // 6. Pesaing besar masih di bawah maxDinamis → ikut naik di atasnya.
+          targetNum = Math.min(topRival + tickNum, dynamicMax);
+          reason = `ikut pesaing besar ${topRival} (${rivalsAbove.length} pesaing)`;
+        }
+        // 7. Pesaing besar di atas maxDinamis → tidak ikut (target tetap).
+      }
+    }
+
+    // Format harga — pembulatan ke BAWAH supaya tidak melewati maxDinamis.
+    const dpFactor = Math.pow(10, this.priceDp());
+    const target = (Math.floor(targetNum * dpFactor) / dpFactor).toFixed(this.priceDp());
+
+    // Info posisi untuk UI.
+    const myPriceNum = this.currentOrderPrice != null ? parseFloat(this.currentOrderPrice) : null;
+    this.topBidOwner = myPriceNum != null && myPriceNum >= topBidPriceNum ? "bot" : "other";
+
+    // Sudah di posisi target → diam.
+    if (this.currentOrderId && this.currentOrderPrice === target) {
+      this.setLastAction(`Smart-Tembok: bertahan di ${target}`);
+      return;
+    }
+
+    // Pindah posisi: cancel order lama (deteksi fill dulu), lalu pasang baru.
+    if (this.currentOrderId) {
+      const prev = this.currentOrderPrice;
+      const wasFilled = await this.cancelTrackedOrderKraken();
+      this.currentOrderId = null;
+      this.currentOrderPrice = null;
+      this.currentOrderVolume = null;
+      if (wasFilled) {
+        this.setLastAction("Order terisi saat pindah posisi (smart-tembok) — fill dicatat");
+        return;
+      }
+      const movedDown = prev != null && parseFloat(prev) > targetNum;
+      this.addLog(
+        movedDown ? "warn" : "info",
+        `Smart-Tembok: pindah ${prev} → ${target} (${reason})`
+      );
+    } else {
+      this.addLog("info", `Smart-Tembok: pasang di ${target} (${reason})`);
+    }
+
+    const newOrderId = await this.placeOrder(this.config.pair, target, this.config.orderSize);
+    this.currentOrderId = newOrderId;
+    this.currentOrderPrice = target;
+    this.currentOrderVolume = this.config.orderSize;
+    this.setLastAction(`Smart-Tembok: order di ${target}`);
+  }
+
+  /**
    * Mode SMART — top-of-book dengan batas atas dinamis dari harga referensi DEX.
    *
    * Aturan (disepakati):
@@ -1130,22 +1253,55 @@ export class KrakenBot {
     this.lastDynamicMax = dynamicMaxStr;
 
     // Info tembok (hanya log — tidak mengubah posisi).
-    const threshold = parseFloat(this.config.wallThreshold ?? "0");
-    if (isFinite(threshold) && threshold > 0) {
-      const wall = book.bids.find((b) => (parseFloat(b.volume) || 0) >= threshold);
+    const wallThreshold = parseFloat(this.config.wallThreshold ?? "0");
+    if (isFinite(wallThreshold) && wallThreshold > 0) {
+      const wall = book.bids.find((b) => (parseFloat(b.volume) || 0) >= wallThreshold);
       if (wall) {
         this.addLog("info", `Smart: tembok terdeteksi di ${wall.price} (${wall.volume}) — info saja, posisi tetap top-of-book`);
       }
     }
 
-    // ── 4. Tentukan target: top-of-book, dibatasi dynamicMax (hold-at-max).
+    // ── 3b. MODE TEMBOK: kalau minBidPrice & wallThreshold diisi, posisi bot
+    //        ditentukan tembok di rentang [minBid, maxDinamis], bukan top-of-book.
+    const minBidNum = parseFloat(this.config.minBidPrice ?? "");
+    if (isFinite(minBidNum) && minBidNum > 0 && isFinite(wallThreshold) && wallThreshold > 0) {
+      await this.runSmartWallCycle(book, tickNum, dynamicMax, dynamicMaxStr, topBidPriceNum, minBidNum, wallThreshold);
+      return;
+    }
+
+    // ── 4. Tentukan target: top-of-book, dibatasi dynamicMax.
     //
-    // Kalau pesaing sudah di atas max dinamis, TIDAK pause — pasang tepat di
-    // max dinamis (harga wajar tertinggi). Kalau harga referensi turun,
-    // max dinamis ikut turun dan order langsung digeser ke bawah supaya
-    // tidak boncos. Kalau naik, ikut naik.
+    // Pilihan perilaku saat pesaing di atas max dinamis (aturan holdAtMax):
+    //  - holdAtMax ON  → pasang tepat di max dinamis (harga wajar tertinggi),
+    //                    kalau harga referensi turun, order langsung digeser
+    //                    turun supaya tidak boncos.
+    //  - holdAtMax OFF → pause tanpa order (tetap pantau tiap siklus; begitu
+    //                    pesaing turun, langsung pasang di siklus berikutnya).
     const topOfBookNum = topBidPriceNum + tickNum;
-    const holdingAtMax = topOfBookNum > dynamicMax;
+    const exceedMax = topOfBookNum > dynamicMax;
+    const holdAtMax = this.config.holdAtMax === true;
+
+    if (exceedMax && !holdAtMax) {
+      // Pause: batalkan order aktif, jangan pasang apa pun. Bot tetap memantau
+      // order book tiap siklus — kalau pesaing turun, langsung pasang lagi.
+      this.topBidOwner = "other";
+      if (this.currentOrderId) {
+        const prev = this.currentOrderPrice;
+        const wasFilled = await this.cancelTrackedOrderKraken();
+        this.currentOrderId = null;
+        this.currentOrderPrice = null;
+        this.currentOrderVolume = null;
+        if (wasFilled) {
+          this.setLastAction("Order terisi saat pause max dinamis — fill dicatat");
+          return;
+        }
+        this.addLog("warn", `Max dinamis ${dynamicMaxStr} tercapai — order ${prev} dibatalkan, bot pause`);
+      }
+      this.setLastAction(`Pause — bid ${topBidPriceNum} melebihi max dinamis ${dynamicMaxStr}`);
+      return;
+    }
+
+    const holdingAtMax = exceedMax && holdAtMax;
     const targetNum = holdingAtMax ? dynamicMax : topOfBookNum;
     // PENTING: pembulatan max dinamis harus ke BAWAH (floor), bukan round.
     // toFixed() membulatkan ke atas → bisa melewati max yang seharusnya,

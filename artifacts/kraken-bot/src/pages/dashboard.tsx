@@ -101,6 +101,8 @@ const configSchema = z.object({
   tokenMint: z.string().optional(),
   minGapPct: z.string().optional(),
   maxStaleMinutes: z.coerce.number().min(1).max(1440).default(10),
+  // Mode smart varian tembok
+  rivalThreshold: z.string().optional(),
 }).superRefine((data, ctx) => {
   if (!data.pair) return;
   const rule = PAIR_RULES[data.exchange];
@@ -161,6 +163,7 @@ const DEFAULT_VALUES: ConfigForm = {
   tokenMint: "",
   minGapPct: "10",
   maxStaleMinutes: 10,
+  rivalThreshold: "1000",
 };
 
 const EXCHANGE_HINTS: Record<string, { pairExample: string; pairPlaceholder: string }> = {
@@ -348,6 +351,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
           tokenMint: editBot.config.tokenMint ?? "",
           minGapPct: editBot.config.minGapPct ?? "10",
           maxStaleMinutes: editBot.config.maxStaleMinutes ?? 10,
+          rivalThreshold: editBot.config.rivalThreshold ?? "1000",
         }
       : DEFAULT_VALUES,
   });
@@ -569,7 +573,14 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                       {isSmartSupported && (
                         <button
                           type="button"
-                          onClick={() => field.onChange("smart")}
+                          onClick={() => {
+                            field.onChange("smart");
+                            // Default hold-at-max ON untuk Smart: order langsung siap di
+                            // max dinamis saat pesaing di atas batas (bukan pause).
+                            if (form.getValues("holdAtMax") === false) {
+                              form.setValue("holdAtMax", true, { shouldValidate: false });
+                            }
+                          }}
                           className={`rounded-lg border px-3 py-2.5 text-left transition-colors col-span-2 ${
                             field.value === "smart"
                               ? "border-primary bg-primary/10 text-primary"
@@ -679,8 +690,40 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                     <FormMessage />
                   </FormItem>
                 )} />
+
+                {/* Varian tembok: opsional — kalau Min Bid & Ambang Tembok diisi,
+                    posisi mengikuti tembok, bukan top-of-book */}
+                <div className="rounded-md border border-primary/20 bg-primary/5 p-3 space-y-3">
+                  <p className="text-xs font-semibold text-primary">Varian Tembok (opsional)</p>
+                  <div className="grid grid-cols-2 gap-4">
+                    <FormField control={form.control} name="minBidPrice" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Min Bid (batas bawah)</FormLabel>
+                        <FormControl><Input placeholder="mis. 0.005" className="font-mono" {...field} value={field.value ?? ""} /></FormControl>
+                        <FormDescription className="text-[11px]">Isi untuk aktifkan varian tembok</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                    <FormField control={form.control} name="wallThreshold" render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Ambang Tembok (coin)</FormLabel>
+                        <FormControl><Input placeholder="mis. 5000" className="font-mono" {...field} value={field.value ?? ""} /></FormControl>
+                        <FormDescription className="text-[11px]">Level bid ≥ ini dianggap tembok</FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )} />
+                  </div>
+                  <FormField control={form.control} name="rivalThreshold" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Ambang Pesaing (coin)</FormLabel>
+                      <FormControl><Input placeholder="mis. 1000" className="font-mono w-32" {...field} value={field.value ?? ""} /></FormControl>
+                      <FormDescription className="text-[11px]">Pesaing di atas posisi bot dengan volume &lt; ini diabaikan (tidak ikut naik). Pesaing ≥ ini baru diikuti, maksimal max dinamis.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                </div>
                 <p className="text-[11px] text-muted-foreground">
-                  Bot pasang 1 tick di atas bid tertinggi (top of book), tapi max bid = harga referensi × (1 − gap%). Harga referensi ikut naik/turun otomatis. Presisi harga mengikuti tick size pair — desimal berlebih dari API dibulatkan aman.
+                  Bot pasang 1 tick di atas bid tertinggi (top of book), tapi max bid = harga referensi × (1 − gap%). Harga referensi ikut naik/turun otomatis. Presisi harga mengikuti tick size pair — desimal berlebih dari API dibulatkan aman. Kalau varian tembok aktif, posisi mengikuti tembok di rentang min bid – max dinamis.
                 </p>
               </div>
             )}
@@ -858,13 +901,19 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                 </FormItem>
               )} />
 
-              {!isPro && !isSmart && (
+              {!isPro && (
               <FormField control={form.control} name="holdAtMax" render={({ field }) => (
                 <FormItem className="rounded-lg border border-border px-3 py-2.5 space-y-0">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <FormLabel className="text-xs font-semibold cursor-pointer block leading-tight">📌 Tetap di Maks</FormLabel>
-                      <FormDescription className="text-[11px] leading-tight mt-0.5">Order di maxBid saat outbid</FormDescription>
+                      <FormLabel className="text-xs font-semibold cursor-pointer block leading-tight">
+                        {isSmart ? "📌 Hold di Max Dinamis" : "📌 Tetap di Maks"}
+                      </FormLabel>
+                      <FormDescription className="text-[11px] leading-tight mt-0.5">
+                        {isSmart
+                          ? "Pesaing di atas batas → order dipasang di max dinamis. Mati = pause tanpa order"
+                          : "Order di maxBid saat outbid"}
+                      </FormDescription>
                     </div>
                     <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                   </div>

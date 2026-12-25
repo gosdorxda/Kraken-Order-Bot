@@ -88,6 +88,8 @@ export interface BotConfig {
   minGapPct?: string;
   /** Mode smart — batas usia harga referensi sebelum bot pause (menit). */
   maxStaleMinutes?: number;
+  /** Mode smart (varian tembok) — ambang pesaing (coin). Pesaing di atas posisi bot dengan volume di bawah nilai ini diabaikan. */
+  rivalThreshold?: string;
 }
 
 export type BotConfigInputExchange = typeof BotConfigInputExchange[keyof typeof BotConfigInputExchange];
@@ -129,6 +131,7 @@ export interface BotConfigInput {
   tokenMint?: string;
   minGapPct?: string;
   maxStaleMinutes?: number;
+  rivalThreshold?: string;
 }
 
 export type BotStatusTopBidOwner = typeof BotStatusTopBidOwner[keyof typeof BotStatusTopBidOwner];
