@@ -83,7 +83,7 @@ export const listBotsResponseConfigHoldAtMaxDefault = false;
 export const listBotsResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const listBotsResponseConfigExchangeDefault = `kraken`;
 export const listBotsResponseConfigStrategyDefault = `default`;
-export const listBotsResponseConfigMaxStaleMinutesDefault = 60;
+export const listBotsResponseConfigMaxStaleMinutesDefault = 10;
 
 export const ListBotsResponseItem = zod.object({
   "id": zod.string(),
@@ -135,7 +135,7 @@ export const createBotBodyHoldAtMaxDefault = false;
 export const createBotBodyMaxConsecutiveErrorsDefault = 5;
 export const createBotBodyExchangeDefault = `kraken`;
 export const createBotBodyStrategyDefault = `default`;
-export const createBotBodyMaxStaleMinutesDefault = 60;
+export const createBotBodyMaxStaleMinutesDefault = 10;
 
 export const CreateBotBody = zod.object({
   "pair": zod.string(),
@@ -170,7 +170,7 @@ export const getBotResponseConfigHoldAtMaxDefault = false;
 export const getBotResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const getBotResponseConfigExchangeDefault = `kraken`;
 export const getBotResponseConfigStrategyDefault = `default`;
-export const getBotResponseConfigMaxStaleMinutesDefault = 60;
+export const getBotResponseConfigMaxStaleMinutesDefault = 10;
 
 export const GetBotResponse = zod.object({
   "id": zod.string(),
@@ -233,7 +233,7 @@ export const startBotResponseConfigHoldAtMaxDefault = false;
 export const startBotResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const startBotResponseConfigExchangeDefault = `kraken`;
 export const startBotResponseConfigStrategyDefault = `default`;
-export const startBotResponseConfigMaxStaleMinutesDefault = 60;
+export const startBotResponseConfigMaxStaleMinutesDefault = 10;
 
 export const StartBotResponse = zod.object({
   "id": zod.string(),
@@ -288,7 +288,7 @@ export const stopBotResponseConfigHoldAtMaxDefault = false;
 export const stopBotResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const stopBotResponseConfigExchangeDefault = `kraken`;
 export const stopBotResponseConfigStrategyDefault = `default`;
-export const stopBotResponseConfigMaxStaleMinutesDefault = 60;
+export const stopBotResponseConfigMaxStaleMinutesDefault = 10;
 
 export const StopBotResponse = zod.object({
   "id": zod.string(),
@@ -343,7 +343,7 @@ export const updateBotConfigBodyHoldAtMaxDefault = false;
 export const updateBotConfigBodyMaxConsecutiveErrorsDefault = 5;
 export const updateBotConfigBodyExchangeDefault = `kraken`;
 export const updateBotConfigBodyStrategyDefault = `default`;
-export const updateBotConfigBodyMaxStaleMinutesDefault = 60;
+export const updateBotConfigBodyMaxStaleMinutesDefault = 10;
 
 export const UpdateBotConfigBody = zod.object({
   "pair": zod.string(),
@@ -370,7 +370,7 @@ export const updateBotConfigResponseConfigHoldAtMaxDefault = false;
 export const updateBotConfigResponseConfigMaxConsecutiveErrorsDefault = 5;
 export const updateBotConfigResponseConfigExchangeDefault = `kraken`;
 export const updateBotConfigResponseConfigStrategyDefault = `default`;
-export const updateBotConfigResponseConfigMaxStaleMinutesDefault = 60;
+export const updateBotConfigResponseConfigMaxStaleMinutesDefault = 10;
 
 export const UpdateBotConfigResponse = zod.object({
   "id": zod.string(),

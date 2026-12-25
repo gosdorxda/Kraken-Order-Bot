@@ -35,6 +35,8 @@ export interface BotConfig {
   tokenMint?: string;
   minGapPct?: string;
   maxStaleMinutes?: number;
+  /** Default batas usia harga: 10 menit. Cukup toleran untuk gangguan API sesaat,
+   *  tapi cukup cepat untuk token kecil yang bisa dump dalam hitungan menit. */
 }
 
 export interface BotLog {
@@ -1054,7 +1056,7 @@ export class KrakenBot {
     topBidPriceNum: number
   ): Promise<void> {
     const gapPct = parseFloat(this.config.minGapPct ?? "");
-    const staleMin = this.config.maxStaleMinutes ?? 60;
+    const staleMin = this.config.maxStaleMinutes ?? 10;
 
     if (!isFinite(gapPct) || gapPct <= 0 || gapPct >= 100) {
       this.addLog("warn", "Mode smart: minGapPct belum valid (harus 0–100) — siklus dilewati.");
@@ -1071,14 +1073,15 @@ export class KrakenBot {
       ref = await adapter.getPrice({ tokenMint: this.config.tokenMint });
       this.lastRefPrice = ref;
       this.pausedForStalePrice = false;
-      // Log HANYA saat harga berubah (bukan tiap siklus) supaya activity log
-      // tidak dibanjiri entry identik tiap 6 detik.
-      if (!prevRef || prevRef.price !== ref.price) {
+      // LOG TIAP FETCH NYATA (bukan dari cache) — dipakai halaman "Harga Referensi".
+      // Adapter melaporkan lewat reporter global; di sini kita hanya perlu
+      // memastikan log tertulis untuk fetch yang tidak cached.
+      if (!prevRef || prevRef.fetchedAt !== ref.fetchedAt) {
         const dp = this.pairPriceDecimals != null ? Math.min(this.pairPriceDecimals + 2, 10) : 8;
         this.addLog(
           "info",
           `Harga referensi (${ref.source}): $${parseFloat(ref.price).toFixed(dp)}`,
-          { tokenMint: this.config.tokenMint, source: ref.source }
+          { tokenMint: this.config.tokenMint, source: ref.source, fetchedAt: ref.fetchedAt }
         );
       }
     } catch (err) {
@@ -1375,7 +1378,10 @@ export class KrakenBot {
       data: data != null ? JSON.stringify(data) : null,
     };
     this.logs.unshift(entry);
-    if (this.logs.length > 500) this.logs = this.logs.slice(0, 500);
+    // Batas log: 500 untuk bot biasa, 2000 untuk mode smart — log fetch harga
+    // referensi (tiap 30 dtk) cepat memenuhi buffer dan menggeser log penting.
+    const cap = this.config.strategy === "smart" ? 2000 : 500;
+    if (this.logs.length > cap) this.logs = this.logs.slice(0, cap);
     logger.info({ botId: this.id, botLog: entry }, message);
   }
 }

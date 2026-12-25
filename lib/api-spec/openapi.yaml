@@ -1029,7 +1029,7 @@ components:
           description: Mode smart — jarak minimal (%) antara bid bot dan harga referensi.
         maxStaleMinutes:
           type: integer
-          default: 60
+          default: 10
           description: Mode smart — batas usia harga referensi sebelum bot pause (menit).
 
     BotConfigInput:
@@ -1077,7 +1077,7 @@ components:
           type: string
         maxStaleMinutes:
           type: integer
-          default: 60
+          default: 10
 
     BotStatus:
       type: object

@@ -100,7 +100,7 @@ const configSchema = z.object({
   priceAdapter: z.string().optional(),
   tokenMint: z.string().optional(),
   minGapPct: z.string().optional(),
-  maxStaleMinutes: z.coerce.number().min(1).max(1440).default(60),
+  maxStaleMinutes: z.coerce.number().min(1).max(1440).default(10),
 }).superRefine((data, ctx) => {
   if (!data.pair) return;
   const rule = PAIR_RULES[data.exchange];
@@ -160,7 +160,7 @@ const DEFAULT_VALUES: ConfigForm = {
   priceAdapter: "jupiter",
   tokenMint: "",
   minGapPct: "10",
-  maxStaleMinutes: 60,
+  maxStaleMinutes: 10,
 };
 
 const EXCHANGE_HINTS: Record<string, { pairExample: string; pairPlaceholder: string }> = {
@@ -347,7 +347,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
           priceAdapter: editBot.config.priceAdapter ?? "jupiter",
           tokenMint: editBot.config.tokenMint ?? "",
           minGapPct: editBot.config.minGapPct ?? "10",
-          maxStaleMinutes: editBot.config.maxStaleMinutes ?? 60,
+          maxStaleMinutes: editBot.config.maxStaleMinutes ?? 10,
         }
       : DEFAULT_VALUES,
   });
