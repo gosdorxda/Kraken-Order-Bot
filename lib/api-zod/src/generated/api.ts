@@ -118,7 +118,9 @@ export const ListBotsResponseItem = zod.object({
   "circuitBreakerTripped": zod.boolean(),
   "consecutiveErrors": zod.number(),
   "priceDecimals": zod.number().nullish().describe('Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.'),
-  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.')
+  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.'),
+  "refPrice": zod.string().nullish().describe('Mode smart — harga referensi terakhir (USD per token).'),
+  "refPriceAt": zod.string().nullish().describe('Mode smart — ISO timestamp kapan harga referensi terakhir berhasil diambil.')
 })
 })
 export const ListBotsResponse = zod.array(ListBotsResponseItem)
@@ -203,7 +205,9 @@ export const GetBotResponse = zod.object({
   "circuitBreakerTripped": zod.boolean(),
   "consecutiveErrors": zod.number(),
   "priceDecimals": zod.number().nullish().describe('Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.'),
-  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.')
+  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.'),
+  "refPrice": zod.string().nullish().describe('Mode smart — harga referensi terakhir (USD per token).'),
+  "refPriceAt": zod.string().nullish().describe('Mode smart — ISO timestamp kapan harga referensi terakhir berhasil diambil.')
 })
 })
 
@@ -264,7 +268,9 @@ export const StartBotResponse = zod.object({
   "circuitBreakerTripped": zod.boolean(),
   "consecutiveErrors": zod.number(),
   "priceDecimals": zod.number().nullish().describe('Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.'),
-  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.')
+  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.'),
+  "refPrice": zod.string().nullish().describe('Mode smart — harga referensi terakhir (USD per token).'),
+  "refPriceAt": zod.string().nullish().describe('Mode smart — ISO timestamp kapan harga referensi terakhir berhasil diambil.')
 })
 })
 
@@ -317,7 +323,9 @@ export const StopBotResponse = zod.object({
   "circuitBreakerTripped": zod.boolean(),
   "consecutiveErrors": zod.number(),
   "priceDecimals": zod.number().nullish().describe('Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.'),
-  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.')
+  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.'),
+  "refPrice": zod.string().nullish().describe('Mode smart — harga referensi terakhir (USD per token).'),
+  "refPriceAt": zod.string().nullish().describe('Mode smart — ISO timestamp kapan harga referensi terakhir berhasil diambil.')
 })
 })
 
@@ -397,7 +405,9 @@ export const UpdateBotConfigResponse = zod.object({
   "circuitBreakerTripped": zod.boolean(),
   "consecutiveErrors": zod.number(),
   "priceDecimals": zod.number().nullish().describe('Presisi harga pair (dari exchange). Untuk format tampilan angka di frontend.'),
-  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.')
+  "dynamicMaxPrice": zod.string().nullish().describe('Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.'),
+  "refPrice": zod.string().nullish().describe('Mode smart — harga referensi terakhir (USD per token).'),
+  "refPriceAt": zod.string().nullish().describe('Mode smart — ISO timestamp kapan harga referensi terakhir berhasil diambil.')
 })
 })
 

@@ -72,6 +72,10 @@ export interface BotStatus {
   priceDecimals?: number | null;
   /** Mode smart: max bid dinamis terakhir (untuk tampilan di kartu bot). */
   dynamicMaxPrice?: string | null;
+  /** Mode smart: harga referensi terakhir (USD per token). */
+  refPrice?: string | null;
+  /** Mode smart: kapan harga referensi terakhir berhasil diambil (ISO). */
+  refPriceAt?: string | null;
 }
 
 // ─── Shared Kraken client ─────────────────────────────────────────────────────
@@ -377,7 +381,6 @@ export class KrakenBot {
   private pairPriceDecimals: number | null = null;
   /** Mode smart: max bid dinamis terakhir (ref × (1 − gap)) untuk tampilan di UI. */
   private lastDynamicMax: string | null = null;
-
   /**
    * Jumlah desimal untuk memformat harga: pakai pair_decimals dari Kraken
    * (sumber sebenarnya), fallback ke desimal tickSize kalau belum ter-fetch.
@@ -451,6 +454,8 @@ export class KrakenBot {
       consecutiveErrors: this.consecutiveErrors,
       priceDecimals: this.pairPriceDecimals,
       dynamicMaxPrice: this.lastDynamicMax,
+      refPrice: this.lastRefPrice?.price ?? null,
+      refPriceAt: this.lastRefPrice?.fetchedAt ?? null,
     };
   }
 

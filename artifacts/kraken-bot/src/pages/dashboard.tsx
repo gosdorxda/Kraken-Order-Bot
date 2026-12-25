@@ -1406,6 +1406,19 @@ function BotCard({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance)
           <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Terkunci</p>
           <p className="font-mono text-sm font-semibold text-amber-400/80 leading-tight">{lockedUsd != null ? `~${lockedUsd}` : "—"}</p>
         </div>
+        {config.strategy === "smart" && (
+          <div className="col-span-2 border-t border-border/30 pt-2 mt-0.5">
+            <p className="text-[11px] text-muted-foreground uppercase tracking-wider mb-0.5 font-medium">Harga Referensi (Jupiter)</p>
+            <p className="font-mono text-sm font-semibold text-primary leading-tight">
+              {status.refPrice ? `$${fmtRefPrice(status.refPrice)}` : "—"}
+            </p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">
+              {status.refPriceAt
+                ? `update terakhir ${timeAgo(status.refPriceAt) ?? "baru saja"}`
+                : "belum ada data"}
+            </p>
+          </div>
+        )}
         <BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} />
         <button
           type="button"

@@ -1112,6 +1112,12 @@ components:
         dynamicMaxPrice:
           type: ["string", "null"]
           description: Mode smart — max bid dinamis terakhir (ref × (1 − gap)), untuk tampilan di kartu bot.
+        refPrice:
+          type: ["string", "null"]
+          description: Mode smart — harga referensi terakhir (USD per token).
+        refPriceAt:
+          type: ["string", "null"]
+          description: Mode smart — ISO timestamp kapan harga referensi terakhir berhasil diambil.
 
     BotInstance:
       type: object

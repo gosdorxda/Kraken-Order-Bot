@@ -168,6 +168,16 @@ export interface BotStatus {
      * @nullable
      */
   dynamicMaxPrice?: string | null;
+  /**
+     * Mode smart — harga referensi terakhir (USD per token).
+     * @nullable
+     */
+  refPrice?: string | null;
+  /**
+     * Mode smart — ISO timestamp kapan harga referensi terakhir berhasil diambil.
+     * @nullable
+     */
+  refPriceAt?: string | null;
 }
 
 export interface BotInstance {
