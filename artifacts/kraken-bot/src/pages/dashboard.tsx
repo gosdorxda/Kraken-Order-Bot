@@ -383,6 +383,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
   const isPro = watchStrategy === "pro" && isProSupported;
   const isSmart = watchStrategy === "smart" && isSmartSupported;
   const watchMinGap = form.watch("minGapPct");
+  const watchMinBid = form.watch("minBidPrice");
   const [testingPrice, setTestingPrice] = useState(false);
   const [priceTestResult, setPriceTestResult] = useState<{ price: string; source: string; fetchedAt: string } | null>(null);
   // Estimasi max bid mode smart: harga referensi × (1 − gap%), dibulatkan ke presisi tick.
@@ -394,6 +395,15 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
     const dp = (watchTick.split(".")[1] ?? "").length;
     return (ref * (1 - gap / 100)).toFixed(dp);
   })();
+  // Konflik rentang mode smart-tembok: minBid >= maxDinamis berarti seluruh
+  // rentang tidak valid — bot TIDAK boleh jalan (bakal beli di atas batas aman).
+  const minBidNum = parseFloat(watchMinBid || "");
+  const smartMaxBidNum = smartMaxBid != null ? parseFloat(smartMaxBid) : NaN;
+  const hasRangeConflict =
+    isSmart &&
+    isFinite(minBidNum) && minBidNum > 0 &&
+    isFinite(smartMaxBidNum) && smartMaxBidNum > 0 &&
+    minBidNum >= smartMaxBidNum;
   const watchOrderSize = form.watch("orderSize");
   const exchangeHint = EXCHANGE_HINTS[watchExchange] ?? EXCHANGE_HINTS["kraken"]!;
   const isKraken = watchExchange === "kraken";
@@ -712,6 +722,16 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                     posisi mengikuti tembok, bukan top-of-book */}
                 <div className="rounded-md border border-primary/20 bg-primary/5 p-3 space-y-3">
                   <p className="text-xs font-semibold text-primary">Varian Tembok (opsional)</p>
+                  {hasRangeConflict && (
+                    <div className="rounded-md bg-red-500/10 border border-red-500/40 px-3 py-2 text-xs text-red-300">
+                      <p className="font-semibold">⚠️ Min bid melebihi max dinamis</p>
+                      <p className="mt-0.5">
+                        Min bid <span className="font-mono">{watchMinBid}</span> ≥ max dinamis{" "}
+                        <span className="font-mono">{smartMaxBid}</span>. Rentang tidak valid — bot tidak akan jalan.
+                        Turunkan min bid atau perbesar gap.
+                      </p>
+                    </div>
+                  )}
                   <div className="grid grid-cols-2 gap-4">
                     <FormField control={form.control} name="minBidPrice" render={({ field }) => (
                       <FormItem>
@@ -956,7 +976,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
 
             <div className="flex justify-end gap-2 pt-2 border-t border-border">
               <Button type="button" variant="ghost" onClick={onClose} disabled={isPending}>Batal</Button>
-              <Button type="submit" disabled={isPending}>
+              <Button type="submit" disabled={isPending || hasRangeConflict} title={hasRangeConflict ? "Min bid melebihi max dinamis — perbaiki dulu" : undefined}>
                 {isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 {isEdit ? "Simpan" : "Buat Bot"}
               </Button>

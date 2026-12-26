@@ -1074,6 +1074,32 @@ export class KrakenBot {
     const rivalThreshold = parseFloat(this.config.rivalThreshold ?? "0");
     const hasRivalThreshold = isFinite(rivalThreshold) && rivalThreshold > 0;
 
+    // ── PENGAMAN: minBid >= maxDinamis berarti seluruh rentang tidak valid.
+    // Tanpa ini, cabang "tanpa tembok" akan pasang di minBid — melewati max
+    // dinamis dan membeli lebih mahal dari batas gap yang diizinkan.
+    if (minBidNum >= dynamicMax) {
+      this.topBidOwner = "other";
+      if (this.currentOrderId) {
+        const prev = this.currentOrderPrice;
+        const wasFilled = await this.cancelTrackedOrderKraken();
+        this.currentOrderId = null;
+        this.currentOrderPrice = null;
+        this.currentOrderVolume = null;
+        if (wasFilled) {
+          this.setLastAction("Order terisi saat rentang tidak valid — fill dicatat");
+          return;
+        }
+        this.addLog("warn", `Rentang tidak valid (minBid ${minBidNum} >= max dinamis ${dynamicMaxStr}) — order ${prev} dibatalkan`);
+      }
+      this.setLastAction(`Pause — min bid ${minBidNum} melebihi max dinamis ${dynamicMaxStr}`);
+      this.addLog(
+        "warn",
+        `PENGAMAN: minBid ${minBidNum} >= maxDinamis ${dynamicMaxStr} — tidak pasang order. ` +
+          `Turunkan minBid atau perbesar gap supaya rentang valid.`
+      );
+      return;
+    }
+
     // 1. Buang volume order sendiri dari depth.
     const myPriceStr = this.currentOrderPrice;
     const myVol = this.currentOrderVolume != null ? parseFloat(this.currentOrderVolume) : 0;
