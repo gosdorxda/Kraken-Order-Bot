@@ -1178,6 +1178,9 @@ function ExchangeBotBadges({ exchange, bots }: { exchange: string; bots: BotInst
   const running = own.filter((b) => b.status.running).length;
   const atTop = own.filter((b) => b.status.running && b.status.topBidOwner === "bot").length;
   const hold = own.filter((b) => b.status.running && isHoldingAtMax(b)).length;
+  const wall = own.filter(
+    (b) => b.status.running && b.status.currentOrderId !== null && (b.config.strategy === "pro" || isSmartWallMode(b))
+  ).length;
   const paused = own.filter(isPausedAtMax).length;
   const cb = own.filter((b) => b.status.circuitBreakerTripped).length;
 
@@ -1187,6 +1190,7 @@ function ExchangeBotBadges({ exchange, bots }: { exchange: string; bots: BotInst
       <span className={`${chip} bg-muted/60 border-border text-muted-foreground`}>{own.length} bot</span>
       {running > 0 && <span className={`${chip} bg-emerald-500/15 border-emerald-500/40 text-emerald-400`}>{running} run</span>}
       {atTop > 0 && <span className={`${chip} bg-emerald-500/10 border-emerald-500/30 text-emerald-300`}>{atTop} top</span>}
+      {wall > 0 && <span className={`${chip} bg-violet-500/15 border-violet-500/40 text-violet-300`}>{wall} tembok</span>}
       {hold > 0 && <span className={`${chip} bg-sky-500/15 border-sky-500/40 text-sky-400`}>{hold} hold</span>}
       {paused > 0 && <span className={`${chip} bg-amber-500/15 border-amber-500/40 text-amber-400`}>{paused} pause</span>}
       {cb > 0 && <span className={`${chip} bg-red-500/15 border-red-500/40 text-red-400`}>{cb} CB</span>}
@@ -2011,6 +2015,11 @@ export default function Dashboard() {
   const cbCount = bots?.filter((b) => b.status.circuitBreakerTripped).length ?? 0;
   const atTopCount = bots?.filter((b) => b.status.running && b.status.topBidOwner === "bot").length ?? 0;
   const holdMaxCount = bots?.filter((b) => b.status.running && isHoldingAtMax(b)).length ?? 0;
+  // Bot mode pro / smart-tembok yang sedang running dengan order aktif —
+  // posisinya mengikuti tembok, bukan bersaing jadi top bid.
+  const wallCount = bots?.filter(
+    (b) => b.status.running && b.status.currentOrderId !== null && (b.config.strategy === "pro" || isSmartWallMode(b))
+  ).length ?? 0;
   const stoppedCount = (bots?.length ?? 0) - runningCount;
 
   // Total modal = saldo USD di semua exchange (ZUSD Kraken + USDT di exchange lain)
@@ -2158,10 +2167,18 @@ export default function Dashboard() {
             <span className="font-mono font-bold tabular-nums text-emerald-300">{atTopCount}</span>
             <span className="text-muted-foreground text-xs">At Top</span>
           </span>
-          <span className="flex items-baseline gap-1.5">
-            <span className="font-mono font-bold tabular-nums text-sky-400">{holdMaxCount}</span>
-            <span className="text-muted-foreground text-xs">Hold max</span>
-          </span>
+          {wallCount > 0 && (
+            <span className="flex items-baseline gap-1.5">
+              <span className="font-mono font-bold tabular-nums text-violet-400">{wallCount}</span>
+              <span className="text-muted-foreground text-xs">Tembok</span>
+            </span>
+          )}
+          {holdMaxCount > 0 && (
+            <span className="flex items-baseline gap-1.5">
+              <span className="font-mono font-bold tabular-nums text-sky-400">{holdMaxCount}</span>
+              <span className="text-muted-foreground text-xs">Hold max</span>
+            </span>
+          )}
           {pausedCount > 0 && (
             <span className="flex items-baseline gap-1.5">
               <span className="font-mono font-bold tabular-nums text-amber-400">{pausedCount}</span>
