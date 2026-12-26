@@ -212,7 +212,20 @@ function timeAgo(iso: string | null): string | null {
   return `${d}h lalu`;
 }
 
+/** Mode smart varian tembok aktif kalau minBidPrice & wallThreshold terisi. */
+function isSmartWallMode(bot: BotInstance): boolean {
+  if (bot.config.strategy !== "smart") return false;
+  const min = parseFloat(bot.config.minBidPrice ?? "");
+  const wall = parseFloat(bot.config.wallThreshold ?? "");
+  return isFinite(min) && min > 0 && isFinite(wall) && wall > 0;
+}
+
 function isHoldingAtMax(bot: BotInstance): boolean {
+  // Mode PRO (dan Smart varian tembok) sengaja TIDAK jadi top bid — posisinya
+  // mengikuti tembok, jadi "bukan top bid" bukan berarti tertahan di max.
+  // Badge Hold at Max hanya untuk mode yang memang dibatasi max (default/smart).
+  const isWallMode = bot.config.strategy === "pro";
+  if (isWallMode) return false;
   return (
     bot.status.running &&
     bot.status.topBidOwner === "other" &&
@@ -235,10 +248,14 @@ function PositionChip({ bot }: { bot: BotInstance }) {
   if (cb)                       return <span className={`${base} bg-red-600 text-white`} title="Circuit breaker aktif">CB</span>;
   if (!running)                 return <span className={`${base} bg-muted text-white`}>Stopped</span>;
   if (paused)                   return <span className={`${base} bg-orange-600 text-white`} title="Target melebihi max bid — bot pause">Batas Maks</span>;
+  // Mode pro / smart-tembok: posisi mengikuti tembok — bukan top bid memang disengaja.
+  if ((bot.config.strategy === "pro" || isSmartWallMode(bot)) && bot.status.currentOrderId) {
+    return <span className={`${base} bg-violet-600 text-white`} title="Posisi mengikuti tembok bid — bukan top of book">🧱 Tembok</span>;
+  }
   if (holding)                  return <span className={`${base} bg-blue-600 text-white`} title="Order ditahan di harga maksimum">Hold at Max</span>;
   if (topBidOwner === "bot")    return <span className={`${base} bg-emerald-600 text-white`}>At Top</span>;
   if (topBidOwner === "other")  return <span className={`${base} bg-amber-600 text-white`}>Outbid</span>;
-  return <span className={`${base} bg-blue-500/15 border-blue-500/40 text-blue-400`}>No Order</span>;
+  return <span className={`${base} bg-blue-600 text-white`}>No Order</span>;
 }
 
 // --- Live market reference ----------------------------------------------------
