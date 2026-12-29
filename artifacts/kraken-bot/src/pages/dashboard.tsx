@@ -54,9 +54,10 @@ import { getToken } from "@/lib/auth";
 import {
   Play, Square, Plus, Trash2, Settings2, AlertCircle, CheckCircle2, Info,
   Loader2, TrendingUp, ArrowUpDown, AlertTriangle, ChevronDown, ChevronUp,
-  ShieldAlert, OctagonX, Search, X, Wand2, Filter, LayoutGrid, List as ListIcon, ExternalLink, RefreshCw,
+  ShieldAlert, OctagonX, Search, X, Wand2, Filter, LayoutGrid, List as ListIcon, ExternalLink, RefreshCw, Table2,
 } from "lucide-react";
 import { useEnabledExchanges, useBotLayout, type ExchangeId } from "@/lib/preferences";
+import { BotCardV2 } from "@/pages/BotCardV2";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { touchBot, getTouchOrder } from "@/lib/botOrder";
 import {
@@ -189,7 +190,7 @@ function calcTarget(topBid: string | null, tick: string): string | null {
   return (b + t).toFixed(Math.max(decimalPlaces(topBid), decimalPlaces(tick)));
 }
 
-function isPausedAtMax(bot: BotInstance): boolean {
+export function isPausedAtMax(bot: BotInstance): boolean {
   return (
     bot.status.running &&
     bot.status.topBidOwner === "other" &&
@@ -197,7 +198,7 @@ function isPausedAtMax(bot: BotInstance): boolean {
   );
 }
 
-function timeAgo(iso: string | null): string | null {
+export function timeAgo(iso: string | null): string | null {
   if (!iso) return null;
   const ms = Date.now() - new Date(iso).getTime();
   if (isNaN(ms) || ms < 0) return null;
@@ -213,14 +214,14 @@ function timeAgo(iso: string | null): string | null {
 }
 
 /** Mode smart varian tembok aktif kalau minBidPrice & wallThreshold terisi. */
-function isSmartWallMode(bot: BotInstance): boolean {
+export function isSmartWallMode(bot: BotInstance): boolean {
   if (bot.config.strategy !== "smart") return false;
   const min = parseFloat(bot.config.minBidPrice ?? "");
   const wall = parseFloat(bot.config.wallThreshold ?? "");
   return isFinite(min) && min > 0 && isFinite(wall) && wall > 0;
 }
 
-function isHoldingAtMax(bot: BotInstance): boolean {
+export function isHoldingAtMax(bot: BotInstance): boolean {
   // Mode PRO (dan Smart varian tembok) sengaja TIDAK jadi top bid — posisinya
   // mengikuti tembok, jadi "bukan top bid" bukan berarti tertahan di max.
   // Badge Hold at Max hanya untuk mode yang memang dibatasi max (default/smart).
@@ -236,7 +237,7 @@ function isHoldingAtMax(bot: BotInstance): boolean {
 
 // --- Position chip ------------------------------------------------------------
 
-function PositionChip({ bot }: { bot: BotInstance }) {
+export function PositionChip({ bot }: { bot: BotInstance }) {
   const paused = isPausedAtMax(bot);
   const holding = isHoldingAtMax(bot);
   const cb = bot.status.circuitBreakerTripped;
@@ -990,7 +991,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
 
 // --- Fill history panel -------------------------------------------------------
 
-function BotFillList({ botId }: { botId: string }) {
+export function BotFillList({ botId }: { botId: string }) {
   const { data: fills, isLoading } = useGetBotFills(
     botId,
     { limit: 50 },
@@ -1021,7 +1022,7 @@ function BotFillList({ botId }: { botId: string }) {
 
 type LogFilter = "all" | "error" | "warn";
 
-function BotLogList({ botId }: { botId: string }) {
+export function BotLogList({ botId }: { botId: string }) {
   const { data: logs, isLoading } = useGetBotLogs(
     botId,
     { limit: 100 },
@@ -1086,7 +1087,7 @@ function BotLogList({ botId }: { botId: string }) {
 
 // --- Total belanja dari fill history -------------------------------------------
 
-function BotSpentTotal({ botId, variant = "block" }: { botId: string; variant?: "block" | "inline" }) {
+export function BotSpentTotal({ botId, variant = "block" }: { botId: string; variant?: "block" | "inline" }) {
   const { data: fills } = useGetBotFills(
     botId,
     { limit: 200 },
@@ -1181,7 +1182,7 @@ function BotVolumeKucoin({ pair, compact }: { pair: string; compact?: boolean })
   return <VolumeDisplay data={data} pair={pair} compact={compact} />;
 }
 
-function BotVolume({ exchange, pair, compact }: { exchange: string; pair: string; compact?: boolean }) {
+export function BotVolume({ exchange, pair, compact }: { exchange: string; pair: string; compact?: boolean }) {
   if (exchange === "xt")    return <BotVolumeXt pair={pair} compact={compact} />;
   if (exchange === "mexc")  return <BotVolumeMexc pair={pair} compact={compact} />;
   if (exchange === "aster") return <BotVolumeAster pair={pair} compact={compact} />;
@@ -1263,7 +1264,7 @@ function PairExternalLink({ exchange, pair }: { exchange: string; pair: string }
 }
 
 /** Nama pair yang sekaligus link ke halaman pair di exchange (tanpa ikon panah). */
-function BotNameLink({ exchange, pair, pairId }: { exchange: string; pair: string; pairId: string }) {
+export function BotNameLink({ exchange, pair, pairId }: { exchange: string; pair: string; pairId: string }) {
   const url = pairUrl(exchange, pair);
   const base = baseAssetOf(pairId);
   const quote = quoteAssetOf(pairId);
@@ -1295,7 +1296,7 @@ function BotNameLink({ exchange, pair, pairId }: { exchange: string; pair: strin
 
 /** Format harga referensi agar tidak menampilkan desimal berlebihan dari API.
  *  Maksimal 8 desimal, nol di belakang dibuang. */
-function fmtRefPrice(raw: string): string {
+export function fmtRefPrice(raw: string): string {
   const v = parseFloat(raw);
   if (!isFinite(v)) return raw;
   return v.toFixed(8).replace(/0+$/, "").replace(/\.$/, "");
@@ -1303,7 +1304,7 @@ function fmtRefPrice(raw: string): string {
 
 /** Format harga untuk tampilan: bulatkan ke presisi pair kalau diketahui,
  *  buang nol di belakang. Kalau presisi tidak ada, tampilkan apa adanya. */
-function fmtPrice(raw: string | null | undefined, dp: number | null | undefined): string {
+export function fmtPrice(raw: string | null | undefined, dp: number | null | undefined): string {
   if (!raw) return "—";
   const v = parseFloat(raw);
   if (!isFinite(v)) return raw;
@@ -1315,7 +1316,7 @@ function fmtPrice(raw: string | null | undefined, dp: number | null | undefined)
 type OrderBookExchange = "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin";
 
 /** Modal order book 10 baris — fetch SEKALI saat dibuka, tanpa auto-refresh. */
-function OrderBookModal({ open, onClose, exchange, pair }: { open: boolean; onClose: () => void; exchange: string; pair: string }) {
+export function OrderBookModal({ open, onClose, exchange, pair }: { open: boolean; onClose: () => void; exchange: string; pair: string }) {
   const obExchange = (["kraken", "xt", "mexc", "aster", "gate", "kucoin"].includes(exchange) ? exchange : "kraken") as OrderBookExchange;
   const { data, isLoading } = useGetOrderBook(
     { pair, exchange: obExchange },
@@ -2297,10 +2298,11 @@ export default function Dashboard() {
             </button>
           )}
 
-          {/* Setting tampilan daftar bot: kartu (ori) / list */}
+          {/* Setting tampilan daftar bot: kartu (ori) / kartu v2 (tabel) / list */}
           <div className="ml-auto flex items-center rounded-md border border-border overflow-hidden" title="Tampilan daftar bot">
             {([
               ["cards", "Kartu", LayoutGrid],
+              ["cards-v2", "Kartu v2", Table2],
               ["list", "List", ListIcon],
             ] as const).map(([v, label, Icon]) => (
               <button
@@ -2676,6 +2678,10 @@ export default function Dashboard() {
         </div>
       ) : useListLayout ? (
         <BotList bots={sortedBots} onEdit={openEdit} />
+      ) : botLayout === "cards-v2" ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-stretch">
+          {sortedBots.map((bot) => <BotCardV2 key={bot.id} bot={bot} onEdit={openEdit} />)}
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {sortedBots.map((bot) => <BotCard key={bot.id} bot={bot} onEdit={openEdit} />)}

@@ -10,6 +10,7 @@ import Stats from "@/pages/stats";
 import Settings from "@/pages/settings";
 import Logs from "@/pages/logs";
 import Login from "@/pages/login";
+import Mockup from "@/pages/mockup";
 import { isAuthenticated } from "@/lib/auth";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
@@ -27,6 +28,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
+      <Route path="/mockup" component={Mockup} />
       <Route>
         <AuthGuard>
           <Layout>

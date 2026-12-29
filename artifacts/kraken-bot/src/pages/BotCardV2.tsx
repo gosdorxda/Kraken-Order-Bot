@@ -1,0 +1,217 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Play, Square, Trash2, Settings2, ScrollText, CheckCheck, BookOpen } from "lucide-react";
+import type { BotInstance } from "@workspace/api-client-react";
+import { useStartBot, useStopBot, useDeleteBot, getListBotsQueryKey } from "@workspace/api-client-react";
+import { useToast } from "@/hooks/use-toast";
+import {
+  isPausedAtMax, isSmartWallMode, PositionChip, fmtPrice, fmtRefPrice, timeAgo,
+  ExchangeIcon, BotVolume, BotNameLink, BotSpentTotal, OrderBookModal, BotLogList, BotFillList,
+} from "@/pages/dashboard";
+
+// ─── Kartu bot V2 — layout tabel 2 kolom ──────────────────────────────────────
+// Varian kartu dengan tabel Status (kiri) + Konfigurasi (kanan), banner aksi
+// full-width, dan footer badge yang selalu rata di dasar. Opsional lewat
+// toggle "Kartu v2" — kartu lama (BotCard di dashboard.tsx) tidak disentuh.
+
+type ExpandPanel = "logs" | "fills" | null;
+
+function V2Row({ label, value, mono = true, valueClass = "" }: { label: string; value: React.ReactNode; mono?: boolean; valueClass?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2 py-2 px-3 border-b border-border/50 last:border-b-0">
+      <span className="text-xs text-muted-foreground shrink-0">{label}</span>
+      <span className={`text-xs font-medium tabular-nums text-right break-all ${mono ? "font-mono" : ""} ${valueClass}`}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function V2SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-semibold px-3 pt-2.5 pb-1.5 border-b border-border/50">
+      {children}
+    </p>
+  );
+}
+
+export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) => void }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const startBot = useStartBot();
+  const stopBot = useStopBot();
+  const deleteBot = useDeleteBot();
+  const [panel, setPanel] = useState<ExpandPanel>(null);
+  const [orderBookOpen, setOrderBookOpen] = useState(false);
+
+  const { id, config, status } = bot;
+  const paused = isPausedAtMax(bot);
+  const cb = status.circuitBreakerTripped;
+  const invalidate = () => queryClient.invalidateQueries({ queryKey: getListBotsQueryKey() });
+  const isBusy = startBot.isPending || stopBot.isPending || deleteBot.isPending;
+  const togglePanel = (p: ExpandPanel) => setPanel((prev) => (prev === p ? null : p));
+
+  const handleStart = () => startBot.mutate({ botId: id }, {
+    onSuccess: () => { toast({ title: `▶️ ${id} started` }); invalidate(); },
+    onError: (err) => toast({ variant: "destructive", title: "Start failed", description: err instanceof Error ? err.message : "Error" }),
+  });
+  const handleStop = () => stopBot.mutate({ botId: id }, {
+    onSuccess: () => { toast({ title: `⏹️ ${id} stopped` }); invalidate(); },
+    onError: (err) => toast({ variant: "destructive", title: "Stop failed", description: err instanceof Error ? err.message : "Error" }),
+  });
+  const handleDelete = () => {
+    if (!confirm(`Hapus bot ${id}? Order terbuka akan dibatalkan.`)) return;
+    deleteBot.mutate({ botId: id }, {
+      onSuccess: () => { toast({ title: `🗑️ ${id} dihapus` }); invalidate(); },
+      onError: (err) => toast({ variant: "destructive", title: "Delete failed", description: err instanceof Error ? err.message : "Error" }),
+    });
+  };
+
+  const borderClass = cb
+    ? "border-red-700/50 bg-red-950/10"
+    : paused
+    ? "border-orange-700/50 bg-orange-950/10"
+    : status.running
+    ? "border-emerald-700/40 bg-card shadow-[0_0_0_1px_rgba(16,185,129,0.08)]"
+    : "border-border bg-card";
+
+  const dp = status.priceDecimals ?? undefined;
+  const lockedUsd = (() => {
+    if (!status.running || status.currentOrderPrice == null) return null;
+    const price = parseFloat(status.currentOrderPrice);
+    const size = parseFloat(status.currentOrderVolume ?? config.orderSize);
+    if (isNaN(price) || isNaN(size)) return null;
+    return `~${(price * size).toFixed(2)}`;
+  })();
+
+
+  return (
+    <div className={`group border rounded-xl overflow-hidden transition-all duration-200 flex flex-col h-full ${borderClass}`}>
+      {/* Header */}
+      <div className="flex items-start justify-between px-4 pt-4 pb-2 gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <ExchangeIcon exchange={config.exchange ?? "kraken"} size={36} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <BotNameLink exchange={config.exchange ?? "kraken"} pair={config.pair} pairId={id} />
+              <PositionChip bot={bot} />
+            </div>
+            <div className="flex items-center gap-2 mt-0.5 min-h-[14px]">
+              <BotSpentTotal botId={id} variant="inline" />
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button onClick={(e) => { e.stopPropagation(); setOrderBookOpen(true); }} className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary" title="Buka order book 10 level">
+            <BookOpen className="w-4 h-4" />
+          </button>
+          <button onClick={() => togglePanel("fills")} className={`h-7 w-7 flex items-center justify-center rounded-md transition-colors ${panel === "fills" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`} title="Fill history">
+            <CheckCheck className="w-4 h-4" />
+          </button>
+          <button onClick={() => togglePanel("logs")} className={`h-7 w-7 flex items-center justify-center rounded-md transition-colors ${panel === "logs" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`} title="Activity log">
+            <ScrollText className="w-4 h-4" />
+          </button>
+          <button onClick={() => onEdit(bot)} className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary" title="Edit bot">
+            <Settings2 className="w-4 h-4" />
+          </button>
+          {status.running ? (
+            <button onClick={handleStop} disabled={isBusy} className="h-7 w-7 flex items-center justify-center rounded-md text-red-400 hover:text-red-300 hover:bg-red-500/10" title="Stop bot">
+              <Square className="w-4 h-4 fill-current" />
+            </button>
+          ) : (
+            <button onClick={handleStart} disabled={isBusy} className="h-7 w-7 flex items-center justify-center rounded-md text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10" title="Start bot">
+              <Play className="w-4 h-4 fill-current" />
+            </button>
+          )}
+          <button onClick={handleDelete} disabled={isBusy} className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-red-400 hover:bg-red-500/10" title="Hapus bot">
+            <Trash2 className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Body: banner aksi + 2 tabel */}
+      <div className="px-4 pb-3 flex-1 flex flex-col">
+        {status.lastAction && status.running && (
+          <div className="mb-3 px-3 py-2 rounded-md border border-primary/30 bg-primary/5 text-xs leading-snug text-primary break-words">
+            ⚡ {status.lastAction}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+          {/* STATUS */}
+          <div className="border border-border rounded-md overflow-hidden flex flex-col">
+            <V2SectionTitle>Status</V2SectionTitle>
+            <V2Row label="Order" value={status.currentOrderPrice ? fmtPrice(status.currentOrderPrice, dp) : "—"} valueClass={status.running ? "text-primary" : ""} />
+            <V2Row label="Volume" value={status.running ? (status.currentOrderVolume ?? config.orderSize) : "—"} />
+            <V2Row label="Terkunci" value={lockedUsd ?? "—"} valueClass={status.running ? "text-amber-400/80" : ""} />
+            <V2Row label="Top bid" value={status.topBidPrice ? fmtPrice(status.topBidPrice, dp) : "—"} valueClass="text-emerald-400" />
+            <V2Row label="Siklus" value={String(status.cycleCount)} />
+            <V2Row label="Vol 24h" value={<BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} compact />} mono={false} />
+          </div>
+
+          {/* KONFIGURASI — menyesuaikan mode */}
+          <div className="border border-border rounded-md overflow-hidden flex flex-col">
+            <V2SectionTitle>Konfigurasi</V2SectionTitle>
+            {config.strategy === "smart" && (
+              <>
+                <V2Row label="Min gap" value={config.minGapPct ? `${config.minGapPct}%` : "—"} />
+                <V2Row label="Max dinamis" value={status.dynamicMaxPrice ? fmtPrice(status.dynamicMaxPrice, dp) : "—"} valueClass="text-primary" />
+                {isSmartWallMode(bot) && (
+                  <>
+                    <V2Row label="Min bid" value={config.minBidPrice ?? "—"} />
+                    <V2Row label="Ambang tembok" value={config.wallThreshold ? `${config.wallThreshold} coin` : "—"} />
+                    <V2Row label="Ambang pesaing" value={config.rivalThreshold ? `${config.rivalThreshold} coin` : "—"} />
+                  </>
+                )}
+                <V2Row label="Harga referensi" value={status.refPrice ? `$${fmtRefPrice(status.refPrice)}` : "—"} valueClass="text-primary" />
+                <V2Row label="Update terakhir" value={status.refPriceAt ? (timeAgo(status.refPriceAt) ?? "baru saja") : "belum ada"} mono={false} />
+                <V2Row label="Batas usia" value={`${config.maxStaleMinutes ?? 10} mnt`} mono={false} />
+              </>
+            )}
+            {config.strategy === "pro" && (
+              <>
+                <V2Row label="Min bid" value={config.minBidPrice ?? "—"} />
+                <V2Row label="Max bid" value={fmtPrice(config.maxBidPrice, dp)} valueClass="text-primary" />
+                <V2Row label="Ambang tembok" value={config.wallThreshold ? `${config.wallThreshold} coin` : "—"} />
+              </>
+            )}
+            {(!config.strategy || config.strategy === "default") && (
+              <V2Row label="Max bid" value={fmtPrice(config.maxBidPrice, dp)} valueClass="text-primary" />
+            )}
+            <V2Row label="Tick size" value={config.tickSize} />
+            <V2Row label="Interval" value={`${config.checkIntervalMs} ms`} />
+          </div>
+        </div>
+      </div>
+
+      {/* Footer badge — selalu ada supaya tinggi kartu seragam */}
+      <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-t border-border/60 bg-muted/20">
+        {config.strategy === "smart" && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[11px] font-semibold">🧠 smart</span>}
+        {config.strategy === "pro" && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[11px] font-semibold">🧱 pro</span>}
+        {(!config.strategy || config.strategy === "default") && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-muted text-white text-[11px] font-semibold">default</span>}
+        {isSmartWallMode(bot) && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-violet-600 text-white text-[11px] font-semibold">tembok</span>}
+        {config.oneShotMode && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-violet-600 text-white text-[11px] font-semibold">🎯 one-shot</span>}
+        {config.holdAtMax && config.strategy !== "pro" && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-semibold">📌 hold-at-max</span>}
+        {cb && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-semibold">🔌 {status.consecutiveErrors} err</span>}
+        <span className={`ml-auto inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold text-white ${status.running ? "bg-emerald-600" : "bg-muted"}`}>
+          {status.running ? "running" : "stopped"}
+        </span>
+      </div>
+
+      {/* Panel expand: logs / fills */}
+      {panel === "logs" && (
+        <div className="border-t border-border/60 px-4 py-3" onClick={(e) => e.stopPropagation()}>
+          <BotLogList botId={id} />
+        </div>
+      )}
+      {panel === "fills" && (
+        <div className="border-t border-border/60 px-4 py-3" onClick={(e) => e.stopPropagation()}>
+          <BotFillList botId={id} />
+        </div>
+      )}
+
+      <OrderBookModal open={orderBookOpen} onClose={() => setOrderBookOpen(false)} exchange={config.exchange ?? "kraken"} pair={config.pair} />
+    </div>
+  );
+}
+

@@ -85,13 +85,15 @@ export function useEnabledExchanges() {
 
 const BOT_LAYOUT_KEY = "krkn-bot-layout";
 
-export type BotLayout = "cards" | "list";
+export type BotLayout = "cards" | "list" | "cards-v2";
 
 export function useBotLayout() {
   const [layout, setLayoutState] = useState<BotLayout>(() => {
     try {
       const stored = localStorage.getItem(BOT_LAYOUT_KEY);
-      return stored === "list" ? "list" : "cards";
+      if (stored === "list") return "list";
+      if (stored === "cards-v2") return "cards-v2";
+      return "cards";
     } catch {
       return "cards";
     }

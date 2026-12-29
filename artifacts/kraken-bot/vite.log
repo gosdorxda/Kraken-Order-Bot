@@ -1,9 +1,244 @@
 $ vite --config vite.config.ts --host 0.0.0.0
 
-  [32m[1mVITE[22m v7.3.3[39m  [2mready in [0m[1m1199[22m[2m[0m ms[22m
+  [32m[1mVITE[22m v7.3.3[39m  [2mready in [0m[1m587[22m[2m[0m ms[22m
 
   [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m19887[22m/[39m
   [32m➜[39m  [1mNetwork[22m: [36mhttp://192.168.18.3:[1m19887[22m/[39m
 [2m[32m  ➜[39m[22m[2m  press [22m[1mh + enter[22m[2m to show help[22m
-[2m02.43.59[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/dashboard.tsx, /src/index.css[22m
-[ELIFECYCLE] Command failed with exit code -1.
+[2m13.50.00[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m13.50.42[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m13.51.15[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m13.52.04[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m13.53.52[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m13.53.52[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m13.54.04[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m13.54.04[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m13.55.36[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m13.59.08[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m13.59.36[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.04.06[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.04.50[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.07.11[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.07.29[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.07.51[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.11.09[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.11.09[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.11.25[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.11.43[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.13.56[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.13.56[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.22.24[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.23.04[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.23.25[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.23.25[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.23.25[22m [31m[1m[vite][22m[39m [31mInternal server error: C:\Users\gosdo\Desktop\AI\Bot\artifacts\kraken-bot\src\pages\mockup.tsx: Unexpected token, expected "," (342:6)
+
+[0m [90m 340 |[31m       [33m<[31m[33m/[31m[33mdiv[31m[33m>[31m
+ [90m 341 |[31m
+[31m[1m>[22m[31m[90m 342 |[31m       {[90m/* Footer badge — selalu ada di semua mode supaya tinggi kartu seragam */[31m}
+ [90m     |[31m       [31m[1m^[22m[31m
+ [90m 343 |[31m       [33m<[31m[33mdiv[31m className[33m=[31m[32m"flex flex-wrap gap-1.5 px-4 py-2.5 border-t border-border/60 bg-muted/20"[31m[33m>[31m
+ [90m 344 |[31m         {bot[33m.[31mstrategy [33m===[31m [32m"smart"[31m [33m&&[31m [33m<[31m[33mBadge[31m color[33m=[31m[32m"bg-primary text-primary-foreground"[31m[33m>[31m🧠 smart[33m<[31m[33m/[31m[33mBadge[31m[33m>[31m}
+ [90m 345 |[31m         {bot[33m.[31mstrategy [33m===[31m [32m"pro"[31m [33m&&[31m [33m<[31m[33mBadge[31m color[33m=[31m[32m"bg-primary text-primary-foreground"[31m[33m>[31m🧱 pro[33m<[31m[33m/[31m[33mBadge[31m[33m>[31m}[0m[39m
+  Plugin: [35mvite:react-babel[39m
+  File: [36mC:/Users/gosdo/Desktop/AI/Bot/artifacts/kraken-bot/src/pages/mockup.tsx[39m:342:6
+[33m  343 |        <div className="flex flex-wrap gap-1.5 px-4 py-2.5 border-t border-border/60 bg-muted/20">
+  344 |          {bot.strategy === "smart" && <Badge color="bg-primary text-primary-foreground">🧠 smart</Badge>}
+  345 |          {bot.strategy === "pro" && <Badge color="bg-primary text-primary-foreground">🧱 pro</Badge>}
+      |                                                                 ^
+  346 |          {bot.isWallMode && bot.strategy === "smart" && <Badge color="bg-violet-600 text-white">tembok</Badge>}
+  347 |          {bot.status.running ? ([39m
+      at constructor (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:365:19)
+      at TypeScriptParserMixin.raise (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:6616:19)
+      at TypeScriptParserMixin.unexpected (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:6636:16)
+      at TypeScriptParserMixin.expect (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:6916:12)
+      at TypeScriptParserMixin.parseParenAndDistinguishExpression (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11678:14)
+      at TypeScriptParserMixin.parseExprAtom (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11348:23)
+      at TypeScriptParserMixin.parseExprAtom (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:4776:20)
+      at TypeScriptParserMixin.parseExprSubscripts (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11098:23)
+      at TypeScriptParserMixin.parseUpdate (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11083:21)
+      at TypeScriptParserMixin.parseMaybeUnary (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11063:23)
+      at TypeScriptParserMixin.parseMaybeUnary (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9854:18)
+      at TypeScriptParserMixin.parseMaybeUnaryOrPrivate (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10916:61)
+      at TypeScriptParserMixin.parseExprOps (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10921:23)
+      at TypeScriptParserMixin.parseMaybeConditional (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10898:23)
+      at TypeScriptParserMixin.parseMaybeAssign (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10848:21)
+      at TypeScriptParserMixin.parseMaybeAssign (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9803:20)
+      at TypeScriptParserMixin.parseExpressionBase (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10801:23)
+      at C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10797:39
+      at TypeScriptParserMixin.allowInAnd (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12438:16)
+      at TypeScriptParserMixin.parseExpression (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10797:17)
+      at TypeScriptParserMixin.parseReturnStatement (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13159:28)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12815:21)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9525:18)
+      at TypeScriptParserMixin.parseStatementLike (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12784:17)
+      at TypeScriptParserMixin.parseStatementListItem (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12764:17)
+      at TypeScriptParserMixin.parseBlockOrModuleBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13333:61)
+      at TypeScriptParserMixin.parseBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13326:10)
+      at TypeScriptParserMixin.parseBlock (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13314:10)
+      at TypeScriptParserMixin.parseFunctionBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12117:24)
+      at TypeScriptParserMixin.parseFunctionBodyAndFinish (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12103:10)
+      at TypeScriptParserMixin.parseFunctionBodyAndFinish (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9189:18)
+      at C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13462:12
+      at TypeScriptParserMixin.withSmartMixTopicForbiddingContext (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12420:14)
+      at TypeScriptParserMixin.parseFunction (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13461:10)
+      at TypeScriptParserMixin.parseFunctionStatement (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13142:17)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12808:21)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9525:18)
+      at TypeScriptParserMixin.parseStatementLike (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12784:17)
+      at TypeScriptParserMixin.parseModuleItem (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12761:17)
+      at TypeScriptParserMixin.parseBlockOrModuleBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13333:36)
+      at TypeScriptParserMixin.parseBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13326:10)
+      at TypeScriptParserMixin.parseProgram (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12639:10)
+      at TypeScriptParserMixin.parseTopLevel (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12629:25)
+      at TypeScriptParserMixin.parse (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:14505:25)
+      at TypeScriptParserMixin.parse (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10143:18)
+      at parse (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:14539:38)
+      at parser (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+core@7.29.0\node_modules\@babel\core\lib\parser\index.js:41:34)
+      at parser.next (<anonymous>)
+      at normalizeFile (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+core@7.29.0\node_modules\@babel\core\lib\transformation\normalize-file.js:64:37)
+      at normalizeFile.next (<anonymous>)
+[2m14.23.25[22m [31m[1m[vite][22m[39m [31mInternal server error: C:\Users\gosdo\Desktop\AI\Bot\artifacts\kraken-bot\src\pages\mockup.tsx: Unexpected token, expected "," (342:6)
+
+[0m [90m 340 |[31m       [33m<[31m[33m/[31m[33mdiv[31m[33m>[31m
+ [90m 341 |[31m
+[31m[1m>[22m[31m[90m 342 |[31m       {[90m/* Footer badge — selalu ada di semua mode supaya tinggi kartu seragam */[31m}
+ [90m     |[31m       [31m[1m^[22m[31m
+ [90m 343 |[31m       [33m<[31m[33mdiv[31m className[33m=[31m[32m"flex flex-wrap gap-1.5 px-4 py-2.5 border-t border-border/60 bg-muted/20"[31m[33m>[31m
+ [90m 344 |[31m         {bot[33m.[31mstrategy [33m===[31m [32m"smart"[31m [33m&&[31m [33m<[31m[33mBadge[31m color[33m=[31m[32m"bg-primary text-primary-foreground"[31m[33m>[31m🧠 smart[33m<[31m[33m/[31m[33mBadge[31m[33m>[31m}
+ [90m 345 |[31m         {bot[33m.[31mstrategy [33m===[31m [32m"pro"[31m [33m&&[31m [33m<[31m[33mBadge[31m color[33m=[31m[32m"bg-primary text-primary-foreground"[31m[33m>[31m🧱 pro[33m<[31m[33m/[31m[33mBadge[31m[33m>[31m}[0m[39m
+  Plugin: [35mvite:react-babel[39m
+  File: [36mC:/Users/gosdo/Desktop/AI/Bot/artifacts/kraken-bot/src/pages/mockup.tsx[39m:342:6
+[33m  343 |        <div className="flex flex-wrap gap-1.5 px-4 py-2.5 border-t border-border/60 bg-muted/20">
+  344 |          {bot.strategy === "smart" && <Badge color="bg-primary text-primary-foreground">🧠 smart</Badge>}
+  345 |          {bot.strategy === "pro" && <Badge color="bg-primary text-primary-foreground">🧱 pro</Badge>}
+      |                                                                 ^
+  346 |          {bot.isWallMode && bot.strategy === "smart" && <Badge color="bg-violet-600 text-white">tembok</Badge>}
+  347 |          {bot.status.running ? ([39m
+      at constructor (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:365:19)
+      at TypeScriptParserMixin.raise (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:6616:19)
+      at TypeScriptParserMixin.unexpected (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:6636:16)
+      at TypeScriptParserMixin.expect (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:6916:12)
+      at TypeScriptParserMixin.parseParenAndDistinguishExpression (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11678:14)
+      at TypeScriptParserMixin.parseExprAtom (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11348:23)
+      at TypeScriptParserMixin.parseExprAtom (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:4776:20)
+      at TypeScriptParserMixin.parseExprSubscripts (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11098:23)
+      at TypeScriptParserMixin.parseUpdate (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11083:21)
+      at TypeScriptParserMixin.parseMaybeUnary (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11063:23)
+      at TypeScriptParserMixin.parseMaybeUnary (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9854:18)
+      at TypeScriptParserMixin.parseMaybeUnaryOrPrivate (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10916:61)
+      at TypeScriptParserMixin.parseExprOps (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10921:23)
+      at TypeScriptParserMixin.parseMaybeConditional (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10898:23)
+      at TypeScriptParserMixin.parseMaybeAssign (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10848:21)
+      at TypeScriptParserMixin.parseMaybeAssign (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9803:20)
+      at TypeScriptParserMixin.parseExpressionBase (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10801:23)
+      at C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10797:39
+      at TypeScriptParserMixin.allowInAnd (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12438:16)
+      at TypeScriptParserMixin.parseExpression (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10797:17)
+      at TypeScriptParserMixin.parseReturnStatement (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13159:28)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12815:21)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9525:18)
+      at TypeScriptParserMixin.parseStatementLike (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12784:17)
+      at TypeScriptParserMixin.parseStatementListItem (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12764:17)
+      at TypeScriptParserMixin.parseBlockOrModuleBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13333:61)
+      at TypeScriptParserMixin.parseBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13326:10)
+      at TypeScriptParserMixin.parseBlock (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13314:10)
+      at TypeScriptParserMixin.parseFunctionBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12117:24)
+      at TypeScriptParserMixin.parseFunctionBodyAndFinish (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12103:10)
+      at TypeScriptParserMixin.parseFunctionBodyAndFinish (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9189:18)
+      at C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13462:12
+      at TypeScriptParserMixin.withSmartMixTopicForbiddingContext (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12420:14)
+      at TypeScriptParserMixin.parseFunction (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13461:10)
+      at TypeScriptParserMixin.parseFunctionStatement (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13142:17)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12808:21)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9525:18)
+      at TypeScriptParserMixin.parseStatementLike (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12784:17)
+      at TypeScriptParserMixin.parseModuleItem (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12761:17)
+      at TypeScriptParserMixin.parseBlockOrModuleBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13333:36)
+      at TypeScriptParserMixin.parseBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13326:10)
+      at TypeScriptParserMixin.parseProgram (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12639:10)
+      at TypeScriptParserMixin.parseTopLevel (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12629:25)
+      at TypeScriptParserMixin.parse (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:14505:25)
+      at TypeScriptParserMixin.parse (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10143:18)
+      at parse (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:14539:38)
+      at parser (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+core@7.29.0\node_modules\@babel\core\lib\parser\index.js:41:34)
+      at parser.next (<anonymous>)
+      at normalizeFile (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+core@7.29.0\node_modules\@babel\core\lib\transformation\normalize-file.js:64:37)
+      at normalizeFile.next (<anonymous>)
+[2m14.24.03[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/mockup.tsx, /src/index.css[22m
+[2m14.26.26[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/components/layout.tsx, /src/pages/settings.tsx, /src/pages/dashboard.tsx[22m
+[2m14.26.47[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/dashboard.tsx, /src/index.css[22m
+[2m14.26.47[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/dashboard.tsx, /src/index.css[22m
+[2m14.33.10[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/dashboard.tsx, /src/index.css[22m
+[2m14.36.57[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/dashboard.tsx, /src/index.css[22m
+[2m14.36.58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [33mhmr invalidate [39m[2m/src/pages/dashboard.tsx[22m Could not Fast Refresh (new export)
+[2m14.36.58[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/App.tsx, /src/pages/preview.tsx[22m
+[2m14.42.42[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/pages/dashboard.tsx, /src/index.css[22m
+[2m14.42.43[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m Pre-transform error: C:\Users\gosdo\Desktop\AI\Bot\artifacts\kraken-bot\src\pages\BotCardV2.tsx: Unexpected token, expected "," (218:0)
+
+[0m [90m 216 |[39m
+ [90m 217 |[39m           [33m<[39m[33m/[39m[33mdiv[39m[33m>[39m
+[31m[1m>[22m[39m[90m 218 |[39m
+ [90m     |[39m [31m[1m^[22m[39m[0m
+  Plugin: [35mvite:react-babel[39m
+  File: [36mC:/Users/gosdo/Desktop/AI/Bot/artifacts/kraken-bot/src/pages/BotCardV2.tsx[39m:218:0
+[2m14.42.43[22m [31m[1m[vite][22m[39m [31mInternal server error: C:\Users\gosdo\Desktop\AI\Bot\artifacts\kraken-bot\src\pages\BotCardV2.tsx: Unexpected token, expected "," (218:0)
+
+[0m [90m 216 |[31m
+ [90m 217 |[31m           [33m<[31m[33m/[31m[33mdiv[31m[33m>[31m
+[31m[1m>[22m[31m[90m 218 |[31m
+ [90m     |[31m [31m[1m^[22m[31m[0m[39m
+  Plugin: [35mvite:react-babel[39m
+  File: [36mC:/Users/gosdo/Desktop/AI/Bot/artifacts/kraken-bot/src/pages/BotCardV2.tsx[39m:218:0
+      at constructor (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:365:19)
+      at TypeScriptParserMixin.raise (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:6616:19)
+      at TypeScriptParserMixin.unexpected (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:6636:16)
+      at TypeScriptParserMixin.expect (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:6916:12)
+      at TypeScriptParserMixin.parseParenAndDistinguishExpression (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11678:14)
+      at TypeScriptParserMixin.parseExprAtom (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11348:23)
+      at TypeScriptParserMixin.parseExprAtom (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:4776:20)
+      at TypeScriptParserMixin.parseExprSubscripts (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11098:23)
+      at TypeScriptParserMixin.parseUpdate (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11083:21)
+      at TypeScriptParserMixin.parseMaybeUnary (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:11063:23)
+      at TypeScriptParserMixin.parseMaybeUnary (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9854:18)
+      at TypeScriptParserMixin.parseMaybeUnaryOrPrivate (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10916:61)
+      at TypeScriptParserMixin.parseExprOps (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10921:23)
+      at TypeScriptParserMixin.parseMaybeConditional (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10898:23)
+      at TypeScriptParserMixin.parseMaybeAssign (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10848:21)
+      at TypeScriptParserMixin.parseMaybeAssign (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9803:20)
+      at TypeScriptParserMixin.parseExpressionBase (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10801:23)
+      at C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10797:39
+      at TypeScriptParserMixin.allowInAnd (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12438:16)
+      at TypeScriptParserMixin.parseExpression (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:10797:17)
+      at TypeScriptParserMixin.parseReturnStatement (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13159:28)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12815:21)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9525:18)
+      at TypeScriptParserMixin.parseStatementLike (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12784:17)
+      at TypeScriptParserMixin.parseStatementListItem (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12764:17)
+      at TypeScriptParserMixin.parseBlockOrModuleBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13333:61)
+      at TypeScriptParserMixin.parseBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13326:10)
+      at TypeScriptParserMixin.parseBlock (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13314:10)
+      at TypeScriptParserMixin.parseFunctionBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12117:24)
+      at TypeScriptParserMixin.parseFunctionBodyAndFinish (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12103:10)
+      at TypeScriptParserMixin.parseFunctionBodyAndFinish (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9189:18)
+      at C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13462:12
+      at TypeScriptParserMixin.withSmartMixTopicForbiddingContext (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12420:14)
+      at TypeScriptParserMixin.parseFunction (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13461:10)
+      at TypeScriptParserMixin.parseFunctionStatement (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13142:17)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12808:21)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9525:18)
+      at TypeScriptParserMixin.parseStatementLike (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12784:17)
+      at TypeScriptParserMixin.parseStatementListItem (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12764:17)
+      at TypeScriptParserMixin.parseExportDeclaration (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13951:17)
+      at TypeScriptParserMixin.parseExportDeclaration (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9646:85)
+      at TypeScriptParserMixin.maybeParseExportDeclaration (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13910:31)
+      at TypeScriptParserMixin.parseExport (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13829:29)
+      at TypeScriptParserMixin.parseExport (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9402:20)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12895:27)
+      at TypeScriptParserMixin.parseStatementContent (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:9525:18)
+      at TypeScriptParserMixin.parseStatementLike (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12784:17)
+      at TypeScriptParserMixin.parseModuleItem (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:12761:17)
+      at TypeScriptParserMixin.parseBlockOrModuleBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13333:36)
+      at TypeScriptParserMixin.parseBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13326:10)
+[2m14.43.05[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m14.44.15[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
