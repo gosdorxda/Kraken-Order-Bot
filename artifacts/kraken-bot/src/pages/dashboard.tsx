@@ -104,6 +104,7 @@ const configSchema = z.object({
   maxStaleMinutes: z.coerce.number().min(1).max(1440).default(10),
   // Mode smart varian tembok
   rivalThreshold: z.string().optional(),
+  depthLevels: z.coerce.number().min(5).max(500).optional(),
 }).superRefine((data, ctx) => {
   if (!data.pair) return;
   const rule = PAIR_RULES[data.exchange];
@@ -379,6 +380,7 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
           minGapPct: editBot.config.minGapPct ?? "10",
           maxStaleMinutes: editBot.config.maxStaleMinutes ?? 10,
           rivalThreshold: editBot.config.rivalThreshold ?? "1000",
+          depthLevels: editBot.config.depthLevels,
         }
       : DEFAULT_VALUES,
   });
@@ -765,6 +767,14 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                       <FormLabel>Ambang Pesaing (coin)</FormLabel>
                       <FormControl><Input placeholder="mis. 1000" className="font-mono w-32" {...field} value={field.value ?? ""} /></FormControl>
                       <FormDescription className="text-[11px]">Pesaing di atas posisi bot dengan volume &lt; ini diabaikan (tidak ikut naik). Pesaing ≥ ini baru diikuti, maksimal max dinamis.</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                  <FormField control={form.control} name="depthLevels" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Depth Order Book (level)</FormLabel>
+                      <FormControl><Input type="number" min={5} max={500} placeholder="default exchange" className="font-mono w-32" {...field} value={field.value ?? ""} /></FormControl>
+                      <FormDescription className="text-[11px]">Kosongkan untuk pakai default exchange. Isi hanya kalau bot terus fallback ke min bid padahal tembok terlihat di order book (banyak bid kecil di atas max bid bisa mendorong tembok keluar dari depth).</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )} />

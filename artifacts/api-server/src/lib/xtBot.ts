@@ -195,7 +195,7 @@ export class XtBot {
         this.addLog("info", `Symbol precision loaded: price=${this.pricePrecision}, qty=${this.quantityPrecision}`);
       }
 
-      const book = await fetchXtOrderBook(this.config.pair);
+      const book = await fetchXtOrderBook(this.config.pair, this.config.depthLevels);
       const topBid = book.bids[0];
       if (!topBid) {
         this.addLog("warn", "Empty order book, skipping cycle");

@@ -90,6 +90,8 @@ export interface BotConfig {
   maxStaleMinutes?: number;
   /** Mode smart (varian tembok) — ambang pesaing (coin). Pesaing di atas posisi bot dengan volume di bawah nilai ini diabaikan. */
   rivalThreshold?: string;
+  /** Mode pro / smart-tembok — jumlah level order book yang diambil untuk mencari tembok. Kosongkan untuk pakai default exchange. */
+  depthLevels?: number;
 }
 
 export type BotConfigInputExchange = typeof BotConfigInputExchange[keyof typeof BotConfigInputExchange];
@@ -131,6 +133,7 @@ export interface BotConfigInput {
   tokenMint?: string;
   minGapPct?: string;
   maxStaleMinutes?: number;
+  depthLevels?: number;
   rivalThreshold?: string;
 }
 

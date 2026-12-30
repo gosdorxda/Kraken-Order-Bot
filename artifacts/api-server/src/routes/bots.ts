@@ -108,6 +108,7 @@ router.post("/bots", async (req, res): Promise<void> => {
     minGapPct: parsed.data.minGapPct,
     maxStaleMinutes: parsed.data.maxStaleMinutes,
     rivalThreshold: parsed.data.rivalThreshold,
+    depthLevels: parsed.data.depthLevels,
   };
 
   try {
@@ -200,6 +201,7 @@ router.put("/bots/:botId/config", async (req, res): Promise<void> => {
     minGapPct: parsed.data.minGapPct,
     maxStaleMinutes: parsed.data.maxStaleMinutes,
     rivalThreshold: parsed.data.rivalThreshold,
+    depthLevels: parsed.data.depthLevels,
   });
   botManager.persist();
 

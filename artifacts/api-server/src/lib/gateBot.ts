@@ -194,7 +194,7 @@ export class GateBot {
         this.addLog("info", `Symbol precision loaded: price=${this.pricePrecision}`);
       }
 
-      const book = await fetchGateOrderBook(this.config.pair);
+      const book = await fetchGateOrderBook(this.config.pair, this.config.depthLevels);
       const topBid = book.bids[0];
       if (!topBid) {
         this.addLog("warn", "Empty order book, skipping cycle");

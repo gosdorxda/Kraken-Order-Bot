@@ -23,9 +23,13 @@ export interface KucoinOrderBookLevel {
  * Pair format uses hyphen: BTC-USDT.
  */
 export async function fetchKucoinOrderBook(
-  symbol: string
+  symbol: string,
+  depth = 100
 ): Promise<{ bids: KucoinOrderBookLevel[]; asks: KucoinOrderBookLevel[] }> {
-  const url = `${BASE_URL}/api/v1/market/orderbook/level2_20?symbol=${encodeURIComponent(symbol)}`;
+  // KuCoin menyediakan endpoint terpisah per kedalaman: level2_20 (20 level,
+  // full) dan level2_100 (100 level). Pilih sesuai permintaan depth.
+  const endpoint = depth > 20 ? "level2_100" : "level2_20";
+  const url = `${BASE_URL}/api/v1/market/orderbook/${endpoint}?symbol=${encodeURIComponent(symbol)}`;
   const resp = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!resp.ok) {
     const text = await resp.text();

@@ -194,7 +194,7 @@ export class MexcBot {
         this.addLog("info", `Symbol precision loaded: price=${this.pricePrecision}`);
       }
 
-      const book = await fetchMexcOrderBook(this.config.pair);
+      const book = await fetchMexcOrderBook(this.config.pair, this.config.depthLevels);
       const topBid = book.bids[0];
       if (!topBid) {
         this.addLog("warn", "Empty order book, skipping cycle");

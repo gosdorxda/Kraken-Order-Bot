@@ -41,6 +41,13 @@ export interface BotConfig {
    * dan masih di bawah max dinamis baru diikuti.
    */
   rivalThreshold?: string;
+  /**
+   * Mode pro / smart-tembok: berapa level order book yang diambil untuk mencari
+   * tembok. Default 100. Naikkan kalau banyak bid kecil bertumpuk di atas max bid
+   * sampai tembok di rentang terdorong keluar dari depth (gejala: bot terus
+   * fallback ke min bid padahal tembok terlihat di order book).
+   */
+  depthLevels?: number;
   /** Default batas usia harga: 10 menit. Cukup toleran untuk gangguan API sesaat,
    *  tapi cukup cepat untuk token kecil yang bisa dump dalam hitungan menit. */
 }
@@ -595,7 +602,7 @@ export class KrakenBot {
       // Kalau skip ini, order bisa ditolak ("price can only be specified up to N decimals").
       await this.ensurePairPrecision();
 
-      const book = await fetchOrderBook(this.config.pair);
+      const book = await fetchOrderBook(this.config.pair, this.config.depthLevels);
       const topBid = book.bids[0];
       if (!topBid) {
         this.addLog("warn", "Empty order book, skipping cycle");

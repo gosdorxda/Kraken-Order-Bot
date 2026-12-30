@@ -1034,6 +1034,9 @@ components:
         rivalThreshold:
           type: string
           description: Mode smart (varian tembok) — ambang pesaing (coin). Pesaing di atas posisi bot dengan volume di bawah nilai ini diabaikan.
+        depthLevels:
+          type: integer
+          description: Mode pro / smart-tembok — jumlah level order book yang diambil untuk mencari tembok. Kosongkan untuk pakai default exchange.
 
     BotConfigInput:
       type: object
@@ -1081,6 +1084,8 @@ components:
         maxStaleMinutes:
           type: integer
           default: 10
+        depthLevels:
+          type: integer
         rivalThreshold:
           type: string
 
