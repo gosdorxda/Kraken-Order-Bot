@@ -94,7 +94,6 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
               <BotNameLink exchange={config.exchange ?? "kraken"} pair={config.pair} pairId={id} />
-              <PositionChip bot={bot} />
             </div>
             <div className="flex items-center gap-2 mt-0.5 min-h-[14px]">
               <BotSpentTotal botId={id} variant="inline" />
@@ -122,11 +121,15 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
 
       {/* Body: banner aksi + 2 tabel */}
       <div className="px-4 pb-3 flex-1 flex flex-col">
-        {status.lastAction && status.running && (
-          <div className="mb-3 px-3 py-2 rounded-md border border-primary/30 bg-primary/5 text-xs leading-snug text-primary break-words">
-            ⚡ {status.lastAction}
-          </div>
-        )}
+        {/* Banner: aksi (kiri) + chip posisi (kanan). Bot stop → hanya chip. */}
+        <div className="mb-3 px-3 py-2 rounded-md border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
+          <span className="text-xs leading-snug text-primary break-words min-w-0">
+            {status.running && status.lastAction ? <>⚡ {status.lastAction}</> : <span className="text-muted-foreground">Bot tidak berjalan</span>}
+          </span>
+          <span className="shrink-0">
+            <PositionChip bot={bot} />
+          </span>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
           {/* STATUS */}
