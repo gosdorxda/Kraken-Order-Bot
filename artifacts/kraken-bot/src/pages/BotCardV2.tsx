@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Play, Square, Trash2, Settings2, ScrollText, CheckCheck, BookOpen } from "lucide-react";
 import type { BotInstance } from "@workspace/api-client-react";
-import { useStartBot, useStopBot, useDeleteBot, getListBotsQueryKey, useGetBotFills, getGetBotFillsQueryKey } from "@workspace/api-client-react";
+import { useStartBot, useStopBot, useDeleteBot, getListBotsQueryKey, useGetBotFills, getGetBotFillsQueryKey, useGetOrderBook, getGetOrderBookQueryKey } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   isPausedAtMax, isSmartWallMode, PositionChip, fmtPrice, fmtRefPrice, timeAgo,
@@ -57,6 +57,52 @@ function V2SpentRow({ botId }: { botId: string }) {
       }
       mono={false}
     />
+  );
+}
+
+/** Strip info pair 1 baris: top bid · top ask · spread · vol 24h + tombol order book.
+ *  Polling 5 detik (bukan 2) supaya 60 kartu tidak membanjiri API. */
+function V2PairStrip({ exchange, pair, dp, onOpenBook }: { exchange: string; pair: string; dp?: number; onOpenBook: () => void }) {
+  const { data: book } = useGetOrderBook(
+    { pair, exchange: exchange as "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin" },
+    { query: { refetchInterval: 5000, retry: false, queryKey: getGetOrderBookQueryKey({ pair, exchange: exchange as "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin" }) } }
+  );
+  const topBid = book?.bids?.[0]?.price ?? null;
+  const topAsk = book?.asks?.[0]?.price ?? null;
+  const bid = topBid ? parseFloat(topBid) : NaN;
+  const ask = topAsk ? parseFloat(topAsk) : NaN;
+  const spread = isFinite(bid) && isFinite(ask) ? ask - bid : NaN;
+
+  const Cell = ({ label, value, cls = "" }: { label: string; value: string; cls?: string }) => (
+    <span className="inline-flex items-baseline gap-1 min-w-0">
+      <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-medium shrink-0">{label}</span>
+      <span className={`text-[11px] font-mono font-medium tabular-nums truncate ${cls}`}>{value}</span>
+    </span>
+  );
+
+  return (
+    <div className="mb-3 px-3 py-2 rounded-md border border-border bg-muted/20 flex items-center gap-3 overflow-hidden">
+      <div className="flex items-center gap-3 min-w-0 flex-1 flex-wrap">
+        <Cell label="Bid" value={topBid ? fmtPrice(topBid, dp) : "—"} cls="text-emerald-400" />
+        <Cell label="Ask" value={topAsk ? fmtPrice(topAsk, dp) : "—"} cls="text-red-400" />
+        {isFinite(spread) && <Cell label="Spread" value={fmtPrice(spread.toFixed(dp ?? 6), dp)} cls="text-muted-foreground" />}
+        <span className="inline-flex items-baseline gap-1 min-w-0">
+          <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-medium shrink-0">Vol</span>
+          <span className="text-[11px] font-mono font-medium tabular-nums truncate text-sky-400">
+            <BotVolume exchange={exchange} pair={pair} compact />
+          </span>
+        </span>
+      </div>
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); onOpenBook(); }}
+        className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+        title="Buka order book 10 level"
+      >
+        <BookOpen className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">Order Book</span>
+      </button>
+    </div>
   );
 }
 
@@ -136,9 +182,6 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
           </div>
         </div>
         <div className="flex items-center gap-0.5 shrink-0">
-          <button onClick={(e) => { e.stopPropagation(); setOrderBookOpen(true); }} className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary" title="Buka order book 10 level">
-            <BookOpen className="w-4 h-4" />
-          </button>
           <button onClick={() => togglePanel("fills")} className={`h-7 w-7 flex items-center justify-center rounded-md transition-colors ${panel === "fills" ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground hover:bg-secondary"}`} title="Fill history">
             <CheckCheck className="w-4 h-4" />
           </button>
@@ -154,8 +197,10 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
         </div>
       </div>
 
-      {/* Body: banner aksi + 2 tabel */}
+      {/* Body: strip pair + banner aksi + 2 tabel */}
       <div className="px-4 pb-3 flex-1 flex flex-col">
+        <V2PairStrip exchange={config.exchange ?? "kraken"} pair={config.pair} dp={dp} onOpenBook={() => setOrderBookOpen(true)} />
+
         {/* Banner: aksi (kiri) + chip posisi (kanan). Bot stop → hanya chip. */}
         <div className="mb-3 px-3 py-2 rounded-md border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
           <span className="text-xs leading-snug text-primary break-words min-w-0">
