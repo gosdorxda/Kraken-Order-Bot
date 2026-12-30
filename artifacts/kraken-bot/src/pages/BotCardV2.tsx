@@ -18,7 +18,7 @@ type ExpandPanel = "logs" | "fills" | null;
 
 function V2Row({ label, value, mono = true, valueClass = "" }: { label: string; value: React.ReactNode; mono?: boolean; valueClass?: string }) {
   return (
-    <div className="flex items-center justify-between gap-2 py-2 px-3 border-b border-border last:border-b-0">
+    <div className="flex items-center justify-between gap-2 py-1 px-3 border-b border-border last:border-b-0">
       <span className="text-xs text-muted-foreground shrink-0">{label}</span>
       <span className={`text-xs font-medium tabular-nums text-right break-all ${mono ? "font-mono" : ""} ${valueClass}`}>
         {value}
@@ -29,7 +29,7 @@ function V2Row({ label, value, mono = true, valueClass = "" }: { label: string; 
 
 function V2SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-semibold px-3 pt-2.5 pb-1.5 border-b border-border">
+    <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-semibold px-3 pt-1.5 pb-1 border-b border-border">
       {children}
     </p>
   );
@@ -81,7 +81,7 @@ function V2PairStrip({ exchange, pair, dp, onOpenBook }: { exchange: string; pai
   );
 
   return (
-    <div className="mb-3 px-3 py-2 rounded-md border border-border bg-muted/20 flex items-center gap-3 overflow-hidden">
+    <div className="mb-2 px-3 py-1.5 rounded-md border border-border bg-muted/20 flex items-center gap-3 overflow-hidden">
       <div className="flex items-center gap-3 min-w-0 flex-1 flex-wrap">
         <Cell label="Bid" value={topBid ? fmtPrice(topBid, dp) : "—"} cls="text-emerald-400" />
         <span className="text-border text-xs select-none" aria-hidden>|</span>
@@ -160,7 +160,7 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
   return (
     <div className={`group border rounded-xl overflow-hidden transition-all duration-200 flex flex-col h-full ${borderClass}`}>
       {/* Header */}
-      <div className="flex items-start justify-between px-4 pt-4 pb-2 gap-2">
+      <div className="flex items-start justify-between px-4 pt-3 pb-1.5 gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <ExchangeIcon exchange={config.exchange ?? "kraken"} size={36} />
           <div className="min-w-0 flex-1">
@@ -199,9 +199,9 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
       </div>
 
       {/* Body: banner aksi + strip pair + 2 tabel */}
-      <div className="px-4 pb-3 flex-1 flex flex-col">
+      <div className="px-4 pb-2 flex-1 flex flex-col">
         {/* Banner: aksi (kiri) + chip posisi (kanan). Bot stop → hanya chip. */}
-        <div className="mb-3 px-3 py-2 rounded-md border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
+        <div className="mb-2 px-3 py-1.5 rounded-md border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
           <span className="text-xs leading-snug text-primary break-words min-w-0">
             {status.running && status.lastAction ? <>⚡ {status.lastAction}</> : <span className="text-muted-foreground">Bot tidak berjalan</span>}
           </span>
@@ -212,7 +212,7 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
 
         <V2PairStrip exchange={config.exchange ?? "kraken"} pair={config.pair} dp={dp} onOpenBook={() => setOrderBookOpen(true)} />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
           {/* STATUS — urutan: top bid, order kita (harga · nilai terkunci), siklus, terbeli */}
           <div className="border border-border rounded-md overflow-hidden flex flex-col">
             <V2SectionTitle>Status</V2SectionTitle>
@@ -270,7 +270,7 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
       </div>
 
       {/* Footer badge — selalu ada supaya tinggi kartu seragam */}
-      <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-t border-border bg-muted/20">
+      <div className="flex flex-wrap items-center gap-1.5 px-4 py-2 border-t border-border bg-muted/20">
         {config.strategy === "smart" && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[11px] font-semibold">🧠 smart</span>}
         {config.strategy === "pro" && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[11px] font-semibold">🧱 pro</span>}
         {(!config.strategy || config.strategy === "default") && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-muted text-white text-[11px] font-semibold">default</span>}
