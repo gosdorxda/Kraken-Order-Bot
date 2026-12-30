@@ -63,15 +63,15 @@ function V2SpentRow({ botId }: { botId: string }) {
 /** Strip info pair 1 baris: top bid · top ask · spread · vol 24h + tombol order book.
  *  Polling 5 detik (bukan 2) supaya 60 kartu tidak membanjiri API. */
 function V2PairStrip({ exchange, pair, dp, onOpenBook }: { exchange: string; pair: string; dp?: number; onOpenBook: () => void }) {
+  // refetchInterval 10s + staleTime panjang: banyak kartu = banyak polling,
+  // jadi dibuat santai. Data tetap segar karena queryKey dibagi per pair
+  // (kartu dengan pair sama berbagi cache, tidak fetch ulang).
   const { data: book } = useGetOrderBook(
     { pair, exchange: exchange as "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin" },
-    { query: { refetchInterval: 5000, retry: false, queryKey: getGetOrderBookQueryKey({ pair, exchange: exchange as "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin" }) } }
+    { query: { refetchInterval: 10000, staleTime: 8000, retry: false, queryKey: getGetOrderBookQueryKey({ pair, exchange: exchange as "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin" }) } }
   );
   const topBid = book?.bids?.[0]?.price ?? null;
   const topAsk = book?.asks?.[0]?.price ?? null;
-  const bid = topBid ? parseFloat(topBid) : NaN;
-  const ask = topAsk ? parseFloat(topAsk) : NaN;
-  const spread = isFinite(bid) && isFinite(ask) ? ask - bid : NaN;
 
   const Cell = ({ label, value, cls = "" }: { label: string; value: string; cls?: string }) => (
     <span className="inline-flex items-baseline gap-1 min-w-0">
@@ -84,8 +84,9 @@ function V2PairStrip({ exchange, pair, dp, onOpenBook }: { exchange: string; pai
     <div className="mb-3 px-3 py-2 rounded-md border border-border bg-muted/20 flex items-center gap-3 overflow-hidden">
       <div className="flex items-center gap-3 min-w-0 flex-1 flex-wrap">
         <Cell label="Bid" value={topBid ? fmtPrice(topBid, dp) : "—"} cls="text-emerald-400" />
+        <span className="text-border text-xs select-none" aria-hidden>|</span>
         <Cell label="Ask" value={topAsk ? fmtPrice(topAsk, dp) : "—"} cls="text-red-400" />
-        {isFinite(spread) && <Cell label="Spread" value={fmtPrice(spread.toFixed(dp ?? 6), dp)} cls="text-muted-foreground" />}
+        <span className="text-border text-xs select-none" aria-hidden>|</span>
         <span className="inline-flex items-baseline gap-1 min-w-0">
           <span className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-medium shrink-0">Vol</span>
           <span className="text-[11px] font-mono font-medium tabular-nums truncate text-sky-400">
@@ -96,11 +97,11 @@ function V2PairStrip({ exchange, pair, dp, onOpenBook }: { exchange: string; pai
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); onOpenBook(); }}
-        className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+        className="shrink-0 h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
         title="Buka order book 10 level"
+        aria-label="Buka order book"
       >
-        <BookOpen className="w-3.5 h-3.5" />
-        <span className="hidden sm:inline">Order Book</span>
+        <BookOpen className="w-4 h-4" />
       </button>
     </div>
   );
@@ -197,10 +198,8 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
         </div>
       </div>
 
-      {/* Body: strip pair + banner aksi + 2 tabel */}
+      {/* Body: banner aksi + strip pair + 2 tabel */}
       <div className="px-4 pb-3 flex-1 flex flex-col">
-        <V2PairStrip exchange={config.exchange ?? "kraken"} pair={config.pair} dp={dp} onOpenBook={() => setOrderBookOpen(true)} />
-
         {/* Banner: aksi (kiri) + chip posisi (kanan). Bot stop → hanya chip. */}
         <div className="mb-3 px-3 py-2 rounded-md border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
           <span className="text-xs leading-snug text-primary break-words min-w-0">
@@ -211,8 +210,10 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
           </span>
         </div>
 
+        <V2PairStrip exchange={config.exchange ?? "kraken"} pair={config.pair} dp={dp} onOpenBook={() => setOrderBookOpen(true)} />
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
-          {/* STATUS — urutan: top bid, order kita (harga · nilai terkunci), siklus, terbeli, vol 24h */}
+          {/* STATUS — urutan: top bid, order kita (harga · nilai terkunci), siklus, terbeli */}
           <div className="border border-border rounded-md overflow-hidden flex flex-col">
             <V2SectionTitle>Status</V2SectionTitle>
             <V2Row label="Top bid" value={status.topBidPrice ? fmtPrice(status.topBidPrice, dp) : "—"} valueClass="text-emerald-400" />
@@ -231,7 +232,6 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
             />
             <V2Row label="Siklus" value={String(status.cycleCount)} />
             <V2SpentRow botId={id} />
-            <V2Row label="Vol 24h" value={<BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} compact />} mono={false} />
           </div>
 
           {/* KONFIGURASI — menyesuaikan mode */}

@@ -1032,10 +1032,12 @@ export function BotFillList({ botId }: { botId: string }) {
 type LogFilter = "all" | "error" | "warn";
 
 export function BotLogList({ botId }: { botId: string }) {
+  // Polling 3s dipertahankan untuk log yang sedang dibuka, tapi limit diturunkan
+  // dari 100 → 50: render 100 baris DOM tiap 3 detik adalah sumber kelambatan.
   const { data: logs, isLoading } = useGetBotLogs(
     botId,
-    { limit: 100 },
-    { query: { refetchInterval: 3000, queryKey: getGetBotLogsQueryKey(botId, { limit: 100 }) } }
+    { limit: 50 },
+    { query: { refetchInterval: 3000, queryKey: getGetBotLogsQueryKey(botId, { limit: 50 }) } }
   );
   const [logFilter, setLogFilter] = useState<LogFilter>("all");
 
