@@ -18,9 +18,9 @@ type ExpandPanel = "logs" | "fills" | null;
 
 function V2Row({ label, value, mono = true, valueClass = "" }: { label: string; value: React.ReactNode; mono?: boolean; valueClass?: string }) {
   return (
-    <div className="flex items-center justify-between gap-2 py-1 px-3 border-b border-border last:border-b-0">
+    <div className="flex items-center justify-between gap-2 py-0.5 px-3 border-b border-border last:border-b-0">
       <span className="text-xs text-muted-foreground shrink-0">{label}</span>
-      <span className={`text-xs font-medium tabular-nums text-right break-all ${mono ? "font-mono" : ""} ${valueClass}`}>
+      <span className={`text-xs font-medium tabular-nums text-right break-all leading-tight ${mono ? "font-mono" : ""} ${valueClass}`}>
         {value}
       </span>
     </div>
@@ -81,8 +81,8 @@ function V2PairStrip({ exchange, pair, dp, onOpenBook }: { exchange: string; pai
   );
 
   return (
-    <div className="mb-2 px-3 py-1.5 rounded-md border border-border bg-muted/20 flex items-center gap-3 overflow-hidden">
-      <div className="flex items-center gap-3 min-w-0 flex-1 flex-wrap">
+    <>
+      <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
         <Cell label="Bid" value={topBid ? fmtPrice(topBid, dp) : "—"} cls="text-emerald-400" />
         <span className="text-border text-xs select-none" aria-hidden>|</span>
         <Cell label="Ask" value={topAsk ? fmtPrice(topAsk, dp) : "—"} cls="text-red-400" />
@@ -97,13 +97,13 @@ function V2PairStrip({ exchange, pair, dp, onOpenBook }: { exchange: string; pai
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); onOpenBook(); }}
-        className="shrink-0 h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+        className="shrink-0 h-6 w-6 flex items-center justify-center rounded text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
         title="Buka order book 10 level"
         aria-label="Buka order book"
       >
-        <BookOpen className="w-4 h-4" />
+        <BookOpen className="w-3.5 h-3.5" />
       </button>
-    </div>
+    </>
   );
 }
 
@@ -200,14 +200,19 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
 
       {/* Body: banner aksi + strip pair + 2 tabel */}
       <div className="px-4 pb-2 flex-1 flex flex-col">
-        {/* Banner: aksi (kiri) + chip posisi (kanan). Bot stop → hanya chip. */}
-        <div className="mb-2 px-3 py-1.5 rounded-md border border-primary/30 bg-primary/5 flex items-center justify-between gap-3">
-          <span className="text-xs leading-snug text-primary break-words min-w-0">
-            {status.running && status.lastAction ? <>⚡ {status.lastAction}</> : <span className="text-muted-foreground">Bot tidak berjalan</span>}
-          </span>
-          <span className="shrink-0">
-            <PositionChip bot={bot} />
-          </span>
+        {/* Blok tergabung: aksi (atas) + garis + info pair & tombol order book (bawah) */}
+        <div className="mb-2 rounded-md border border-primary/30 bg-primary/5 overflow-hidden">
+          <div className="px-3 py-1 flex items-center justify-between gap-2">
+            <span className="text-xs leading-tight text-primary break-words min-w-0">
+              {status.running && status.lastAction ? <>⚡ {status.lastAction}</> : <span className="text-muted-foreground">Bot tidak berjalan</span>}
+            </span>
+            <span className="shrink-0">
+              <PositionChip bot={bot} />
+            </span>
+          </div>
+          <div className="px-3 py-1 flex items-center gap-2 border-t border-primary/20 bg-background/60">
+            <V2PairStrip exchange={config.exchange ?? "kraken"} pair={config.pair} dp={dp} onOpenBook={() => setOrderBookOpen(true)} />
+          </div>
         </div>
 
         <V2PairStrip exchange={config.exchange ?? "kraken"} pair={config.pair} dp={dp} onOpenBook={() => setOrderBookOpen(true)} />
