@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Play, Square, Trash2, Settings2, ScrollText, CheckCheck, BookOpen } from "lucide-react";
 import type { BotInstance } from "@workspace/api-client-react";
-import { useStartBot, useStopBot, useDeleteBot, getListBotsQueryKey } from "@workspace/api-client-react";
+import { useStartBot, useStopBot, useDeleteBot, getListBotsQueryKey, useGetBotFills, getGetBotFillsQueryKey } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import {
   isPausedAtMax, isSmartWallMode, PositionChip, fmtPrice, fmtRefPrice, timeAgo,
@@ -33,6 +33,17 @@ function V2SectionTitle({ children }: { children: React.ReactNode }) {
       {children}
     </p>
   );
+}
+
+/** Baris "Terbeli" — hanya tampil kalau bot sudah punya fill. */
+function V2SpentRow({ botId }: { botId: string }) {
+  const { data: fills } = useGetBotFills(
+    botId,
+    { limit: 200 },
+    { query: { refetchInterval: 30000, retry: false, queryKey: getGetBotFillsQueryKey(botId, { limit: 200 }) } }
+  );
+  if (!fills?.length) return null;
+  return <V2Row label="Terbeli" value={<BotSpentTotal botId={botId} variant="inline" />} mono={false} />;
 }
 
 export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) => void }) {
@@ -96,7 +107,17 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
               <BotNameLink exchange={config.exchange ?? "kraken"} pair={config.pair} pairId={id} />
             </div>
             <div className="flex items-center gap-2 mt-0.5 min-h-[14px]">
-              <BotSpentTotal botId={id} variant="inline" />
+              {status.running && (
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0 animate-pulse"
+                  title="Bot berjalan"
+                />
+              )}
+              <span className="text-[11px] text-muted-foreground leading-none truncate">
+                {status.lastActionAt
+                  ? `Aktivitas ${timeAgo(status.lastActionAt) ?? "baru saja"}`
+                  : "\u00A0"}
+              </span>
             </div>
           </div>
         </div>
@@ -141,6 +162,7 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
             <V2Row label="Top bid" value={status.topBidPrice ? fmtPrice(status.topBidPrice, dp) : "—"} valueClass="text-emerald-400" />
             <V2Row label="Siklus" value={String(status.cycleCount)} />
             <V2Row label="Vol 24h" value={<BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} compact />} mono={false} />
+            <V2SpentRow botId={id} />
           </div>
 
           {/* KONFIGURASI — menyesuaikan mode */}
