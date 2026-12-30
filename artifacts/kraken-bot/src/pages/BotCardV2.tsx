@@ -215,8 +215,6 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
           </div>
         </div>
 
-        <V2PairStrip exchange={config.exchange ?? "kraken"} pair={config.pair} dp={dp} onOpenBook={() => setOrderBookOpen(true)} />
-
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
           {/* STATUS — urutan: top bid, order kita (harga · nilai terkunci), siklus, terbeli */}
           <div className="border border-border rounded-md overflow-hidden flex flex-col">
