@@ -85,12 +85,20 @@ export function useEnabledExchanges() {
 
 const BOT_LAYOUT_KEY = "krkn-bot-layout";
 
+/** Layout yang tersedia di UI. Layout lama ("cards", "list") dinonaktifkan
+ *  tapi kodenya tetap ada — set ENABLE_LEGACY_LAYOUTS = true untuk mengembalikan. */
+const ENABLE_LEGACY_LAYOUTS = false;
+
 export type BotLayout = "cards" | "list" | "cards-v2";
 
 export function useBotLayout() {
   const [layout, setLayoutState] = useState<BotLayout>(() => {
     try {
       const stored = localStorage.getItem(BOT_LAYOUT_KEY);
+      // Layout lama dinonaktifkan → paksa ke cards-v2 (kecuali diaktifkan lagi).
+      if (!ENABLE_LEGACY_LAYOUTS && (stored === "list" || stored === "cards")) {
+        return "cards-v2";
+      }
       if (stored === "list") return "list";
       if (stored === "cards-v2") return "cards-v2";
       return "cards";

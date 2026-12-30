@@ -2002,7 +2002,7 @@ function BalanceStrip({ items }: { items: BalanceItem[] }) {
 
 export default function Dashboard() {
   const { data: bots, isLoading } = useListBots({
-    query: { refetchInterval: 2000, queryKey: getListBotsQueryKey() },
+    query: { refetchInterval: 5000, queryKey: getListBotsQueryKey() },
   });
   const { data: krakenBalances } = useGetAccountBalance({ query: { refetchInterval: 30000, queryKey: getGetAccountBalanceQueryKey() } });
   const { data: xtBalances } = useGetXtBalance({ query: { refetchInterval: 300000, retry: false, queryKey: getGetXtBalanceQueryKey() } });
@@ -2327,12 +2327,11 @@ export default function Dashboard() {
             </button>
           )}
 
-          {/* Setting tampilan daftar bot: kartu (ori) / kartu v2 (tabel) / list */}
+          {/* Setting tampilan daftar bot. Layout lama (Kartu/List) dinonaktifkan —
+              hanya Kartu v2 yang tampil. Aktifkan lagi via ENABLE_LEGACY_LAYOUTS. */}
           <div className="ml-auto flex items-center rounded-md border border-border overflow-hidden" title="Tampilan daftar bot">
             {([
-              ["cards", "Kartu", LayoutGrid],
               ["cards-v2", "Kartu v2", Table2],
-              ["list", "List", ListIcon],
             ] as const).map(([v, label, Icon]) => (
               <button
                 key={v}
