@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Play, Square, Trash2, Settings2, ScrollText, CheckCheck, BookOpen } from "lucide-react";
 import type { BotInstance } from "@workspace/api-client-react";
@@ -60,15 +60,39 @@ function V2SpentRow({ botId }: { botId: string }) {
   );
 }
 
-/** Strip info pair 1 baris: top bid · top ask · spread · vol 24h + tombol order book.
- *  Polling 5 detik (bukan 2) supaya 60 kartu tidak membanjiri API. */
+/** Hook: apakah elemen sedang terlihat di viewport.
+ *  Dipakai supaya polling order book hanya jalan untuk kartu yang terlihat —
+ *  kartu di luar layar berhenti fetch, beban ke exchange turun drastis. */
+function useVisible<T extends HTMLElement>(): [React.RefObject<T | null>, boolean] {
+  const ref = useRef<T>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true); // fallback: browser lama → selalu dianggap terlihat
+      return;
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) setVisible(e.isIntersecting);
+      },
+      { rootMargin: "200px" } // mulai fetch sedikit sebelum benar-benar masuk layar
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return [ref, visible];
+}
+
+/** Strip info pair 1 baris: bid │ ask │ vol + tombol order book.
+ *  Dipakai DI DALAM blok banner (border/bg/margin sudah dari pembungkus).
+ *  Polling hanya saat kartu terlihat di viewport. */
 function V2PairStrip({ exchange, pair, dp, onOpenBook }: { exchange: string; pair: string; dp?: number; onOpenBook: () => void }) {
-  // refetchInterval 10s + staleTime panjang: banyak kartu = banyak polling,
-  // jadi dibuat santai. Data tetap segar karena queryKey dibagi per pair
-  // (kartu dengan pair sama berbagi cache, tidak fetch ulang).
+  const [ref, visible] = useVisible<HTMLDivElement>();
   const { data: book } = useGetOrderBook(
     { pair, exchange: exchange as "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin" },
-    { query: { refetchInterval: 10000, staleTime: 8000, retry: false, queryKey: getGetOrderBookQueryKey({ pair, exchange: exchange as "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin" }) } }
+    { query: { refetchInterval: visible ? 10000 : false, staleTime: 8000, retry: false, enabled: visible, queryKey: getGetOrderBookQueryKey({ pair, exchange: exchange as "kraken" | "xt" | "mexc" | "aster" | "gate" | "kucoin" }) } }
   );
   const topBid = book?.bids?.[0]?.price ?? null;
   const topAsk = book?.asks?.[0]?.price ?? null;
@@ -81,7 +105,7 @@ function V2PairStrip({ exchange, pair, dp, onOpenBook }: { exchange: string; pai
   );
 
   return (
-    <>
+    <div ref={ref} className="flex items-center gap-2 min-w-0 flex-1">
       <div className="flex items-center gap-2 min-w-0 flex-1 flex-wrap">
         <Cell label="Bid" value={topBid ? fmtPrice(topBid, dp) : "—"} cls="text-emerald-400" />
         <span className="text-border text-xs select-none" aria-hidden>|</span>
@@ -103,7 +127,7 @@ function V2PairStrip({ exchange, pair, dp, onOpenBook }: { exchange: string; pai
       >
         <BookOpen className="w-3.5 h-3.5" />
       </button>
-    </>
+    </div>
   );
 }
 
