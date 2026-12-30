@@ -285,7 +285,7 @@ export class XtBot {
             this.currentOrderPrice = formattedOptimal;
             this.currentOrderVolume = this.config.orderSize;
             this.recordedFillQty = 0;
-            this.topBidOwner = "bot";
+            this.topBidOwner = parseFloat(this.currentOrderPrice ?? "0") >= topBidPriceNum ? "bot" : "other";
             this.setLastAction(`Step-down ke ${formattedOptimal}`);
           }
         }
@@ -369,7 +369,7 @@ export class XtBot {
       this.currentOrderPrice = formattedPrice;
       this.currentOrderVolume = this.config.orderSize;
             this.recordedFillQty = 0;
-      this.topBidOwner = "bot";
+      this.topBidOwner = parseFloat(this.currentOrderPrice ?? "0") >= topBidPriceNum ? "bot" : "other";
       this.setLastAction(`Placed buy order at ${formattedPrice}`);
       this.addLog("success", `Placed buy order`, { orderId, price: formattedPrice, volume: this.config.orderSize });
 

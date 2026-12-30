@@ -709,7 +709,9 @@ export class KrakenBot {
             this.currentOrderId = orderId;
             this.currentOrderPrice = formattedOptimal;
             this.currentOrderVolume = volume;
-            this.topBidOwner = "bot";
+            // Verifikasi aktual: step-down menempatkan kita DI ATAS bid kedua,
+            // tapi bisa saja masih di bawah top bid asli — cek sebelum set "bot".
+            this.topBidOwner = parseFloat(formattedOptimal) >= topBidPriceNum ? "bot" : "other";
             this.setLastAction(`Step-down ke ${formattedOptimal}`);
           }
         }
@@ -795,7 +797,8 @@ export class KrakenBot {
       this.currentOrderId = orderId;
       this.currentOrderPrice = formattedPrice;
       this.currentOrderVolume = volume;
-      this.topBidOwner = "bot";
+      // Verifikasi aktual — jangan asumsi "bot" hanya karena baru placing.
+      this.topBidOwner = parseFloat(formattedPrice) >= topBidPriceNum ? "bot" : "other";
       this.setLastAction(`Placed buy order at ${formattedPrice}`);
       this.addLog("success", `Placed buy order`, { orderId, price: formattedPrice, volume });
 
@@ -1343,7 +1346,8 @@ export class KrakenBot {
 
     // Sudah di posisi target → diam.
     if (this.currentOrderId && this.currentOrderPrice === target) {
-      if (!holdingAtMax) this.topBidOwner = "bot";
+      // Verifikasi aktual — order kita bisa saja sudah di-outbid pesaing.
+      this.topBidOwner = parseFloat(target) >= topBidPriceNum ? "bot" : "other";
       this.setLastAction(
         holdingAtMax
           ? `Smart: hold di max dinamis ${target}`
@@ -1380,7 +1384,8 @@ export class KrakenBot {
     this.currentOrderId = newOrderId;
     this.currentOrderPrice = target;
     this.currentOrderVolume = this.config.orderSize;
-    if (!holdingAtMax) this.topBidOwner = "bot";
+    // Verifikasi aktual — jangan asumsi "bot" hanya karena baru placing.
+    this.topBidOwner = parseFloat(target) >= topBidPriceNum ? "bot" : "other";
     this.setLastAction(
       holdingAtMax
         ? `Smart: hold di max dinamis ${target}`

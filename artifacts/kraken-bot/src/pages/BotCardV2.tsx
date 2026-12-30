@@ -18,7 +18,7 @@ type ExpandPanel = "logs" | "fills" | null;
 
 function V2Row({ label, value, mono = true, valueClass = "" }: { label: string; value: React.ReactNode; mono?: boolean; valueClass?: string }) {
   return (
-    <div className="flex items-center justify-between gap-2 py-2 px-3 border-b border-border/50 last:border-b-0">
+    <div className="flex items-center justify-between gap-2 py-2 px-3 border-b border-border last:border-b-0">
       <span className="text-xs text-muted-foreground shrink-0">{label}</span>
       <span className={`text-xs font-medium tabular-nums text-right break-all ${mono ? "font-mono" : ""} ${valueClass}`}>
         {value}
@@ -29,13 +29,14 @@ function V2Row({ label, value, mono = true, valueClass = "" }: { label: string; 
 
 function V2SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-semibold px-3 pt-2.5 pb-1.5 border-b border-border/50">
+    <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-semibold px-3 pt-2.5 pb-1.5 border-b border-border">
       {children}
     </p>
   );
 }
 
-/** Baris "Terbeli" — hanya tampil kalau bot sudah punya fill. */
+/** Baris "Terbeli" — hanya tampil kalau bot sudah punya fill.
+ *  Format v2: jumlah fill dulu, lalu nilai — tanpa kata "terbeli" (sudah ada labelnya). */
 function V2SpentRow({ botId }: { botId: string }) {
   const { data: fills } = useGetBotFills(
     botId,
@@ -43,7 +44,20 @@ function V2SpentRow({ botId }: { botId: string }) {
     { query: { refetchInterval: 30000, retry: false, queryKey: getGetBotFillsQueryKey(botId, { limit: 200 }) } }
   );
   if (!fills?.length) return null;
-  return <V2Row label="Terbeli" value={<BotSpentTotal botId={botId} variant="inline" />} mono={false} />;
+  const total = fills.reduce((acc, f) => acc + (parseFloat(f.price) || 0) * (parseFloat(f.volume) || 0), 0);
+  const totalLabel = total.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (
+    <V2Row
+      label="Terbeli"
+      value={
+        <>
+          <span className="text-muted-foreground">{fills.length}×</span>
+          <span className="ml-1.5 font-mono text-emerald-400/90">${totalLabel}</span>
+        </>
+      }
+      mono={false}
+    />
+  );
 }
 
 export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: BotInstance) => void }) {
@@ -153,16 +167,26 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
-          {/* STATUS */}
+          {/* STATUS — urutan: top bid, order kita (harga · nilai terkunci), siklus, terbeli, vol 24h */}
           <div className="border border-border rounded-md overflow-hidden flex flex-col">
             <V2SectionTitle>Status</V2SectionTitle>
-            <V2Row label="Order" value={status.currentOrderPrice ? fmtPrice(status.currentOrderPrice, dp) : "—"} valueClass={status.running ? "text-primary" : ""} />
-            <V2Row label="Volume" value={status.running ? (status.currentOrderVolume ?? config.orderSize) : "—"} />
-            <V2Row label="Terkunci" value={lockedUsd ?? "—"} valueClass={status.running ? "text-amber-400/80" : ""} />
             <V2Row label="Top bid" value={status.topBidPrice ? fmtPrice(status.topBidPrice, dp) : "—"} valueClass="text-emerald-400" />
+            <V2Row
+              label="Order"
+              value={
+                status.currentOrderPrice ? (
+                  <>
+                    <span className={status.running ? "text-primary" : ""}>{fmtPrice(status.currentOrderPrice, dp)}</span>
+                    {status.running && lockedUsd && (
+                      <span className="text-muted-foreground"> · {lockedUsd}</span>
+                    )}
+                  </>
+                ) : "—"
+              }
+            />
             <V2Row label="Siklus" value={String(status.cycleCount)} />
-            <V2Row label="Vol 24h" value={<BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} compact />} mono={false} />
             <V2SpentRow botId={id} />
+            <V2Row label="Vol 24h" value={<BotVolume exchange={config.exchange ?? "kraken"} pair={config.pair} compact />} mono={false} />
           </div>
 
           {/* KONFIGURASI — menyesuaikan mode */}
@@ -201,11 +225,11 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
       </div>
 
       {/* Footer badge — selalu ada supaya tinggi kartu seragam */}
-      <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-t border-border/60 bg-muted/20">
+      <div className="flex flex-wrap items-center gap-1.5 px-4 py-2.5 border-t border-border bg-muted/20">
         {config.strategy === "smart" && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[11px] font-semibold">🧠 smart</span>}
         {config.strategy === "pro" && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-primary text-primary-foreground text-[11px] font-semibold">🧱 pro</span>}
         {(!config.strategy || config.strategy === "default") && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-muted text-white text-[11px] font-semibold">default</span>}
-        {isSmartWallMode(bot) && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-violet-600 text-white text-[11px] font-semibold">tembok</span>}
+        {isSmartWallMode(bot) && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-violet-600 text-white text-[11px] font-semibold">🧱 tembok</span>}
         {config.oneShotMode && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-violet-600 text-white text-[11px] font-semibold">🎯 one-shot</span>}
         {config.holdAtMax && config.strategy !== "pro" && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-semibold">📌 hold-at-max</span>}
         {cb && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-semibold">🔌 {status.consecutiveErrors} err</span>}
@@ -234,12 +258,12 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
 
       {/* Panel expand: logs / fills */}
       {panel === "logs" && (
-        <div className="border-t border-border/60 px-4 py-3" onClick={(e) => e.stopPropagation()}>
+        <div className="border-t border-border px-4 py-3" onClick={(e) => e.stopPropagation()}>
           <BotLogList botId={id} />
         </div>
       )}
       {panel === "fills" && (
-        <div className="border-t border-border/60 px-4 py-3" onClick={(e) => e.stopPropagation()}>
+        <div className="border-t border-border px-4 py-3" onClick={(e) => e.stopPropagation()}>
           <BotFillList botId={id} />
         </div>
       )}

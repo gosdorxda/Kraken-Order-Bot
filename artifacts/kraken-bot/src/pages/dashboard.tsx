@@ -237,6 +237,15 @@ export function isHoldingAtMax(bot: BotInstance): boolean {
 
 // --- Position chip ------------------------------------------------------------
 
+/** Apakah bot ini mode top-of-book (default / smart non-tembok).
+ *  Bot Pro & Smart varian tembok SENGAJA bukan top bid — posisinya mengikuti
+ *  tembok, jadi tidak boleh dihitung sebagai "At Top". */
+function isTopOfBookMode(bot: BotInstance): boolean {
+  if (bot.config.strategy === "pro") return false;
+  if (isSmartWallMode(bot)) return false;
+  return true;
+}
+
 export function PositionChip({ bot }: { bot: BotInstance }) {
   const paused = isPausedAtMax(bot);
   const holding = isHoldingAtMax(bot);
@@ -251,7 +260,7 @@ export function PositionChip({ bot }: { bot: BotInstance }) {
   if (paused)                   return <span className={`${base} bg-orange-600 text-white`} title="Target melebihi max bid — bot pause">Batas Maks</span>;
   // Mode pro / smart-tembok: posisi mengikuti tembok — bukan top bid memang disengaja.
   if ((bot.config.strategy === "pro" || isSmartWallMode(bot)) && bot.status.currentOrderId) {
-    return <span className={`${base} bg-violet-600 text-white`} title="Posisi mengikuti tembok bid — bukan top of book">🧱 Tembok</span>;
+    return <span className={`${base} bg-violet-600 text-white`} title="Posisi mengikuti tembok bid — bukan top of book">Tembok</span>;
   }
   if (holding)                  return <span className={`${base} bg-blue-600 text-white`} title="Order ditahan di harga maksimum">Hold at Max</span>;
   if (topBidOwner === "bot")    return <span className={`${base} bg-emerald-600 text-white`}>At Top</span>;
@@ -1197,7 +1206,7 @@ function ExchangeBotBadges({ exchange, bots }: { exchange: string; bots: BotInst
   if (own.length === 0) return null;
 
   const running = own.filter((b) => b.status.running).length;
-  const atTop = own.filter((b) => b.status.running && b.status.topBidOwner === "bot").length;
+  const atTop = own.filter((b) => b.status.running && isTopOfBookMode(b) && b.status.topBidOwner === "bot").length;
   const hold = own.filter((b) => b.status.running && isHoldingAtMax(b)).length;
   const wall = own.filter(
     (b) => b.status.running && b.status.currentOrderId !== null && (b.config.strategy === "pro" || isSmartWallMode(b))
@@ -1908,7 +1917,7 @@ function StatusDot({ bot }: { bot: BotInstance }) {
     dot = "bg-sky-500";
     text = "text-sky-400";
     pulse = true;
-  } else if (status.running && status.topBidOwner === "bot") {
+  } else if (status.running && isTopOfBookMode(bot) && status.topBidOwner === "bot") {
     label = "At top";
     dot = "bg-emerald-500";
     text = "text-emerald-400";
@@ -2034,7 +2043,7 @@ export default function Dashboard() {
   const runningCount = bots?.filter((b) => b.status.running).length ?? 0;
   const pausedCount = bots?.filter(isPausedAtMax).length ?? 0;
   const cbCount = bots?.filter((b) => b.status.circuitBreakerTripped).length ?? 0;
-  const atTopCount = bots?.filter((b) => b.status.running && b.status.topBidOwner === "bot").length ?? 0;
+  const atTopCount = bots?.filter((b) => b.status.running && isTopOfBookMode(b) && b.status.topBidOwner === "bot").length ?? 0;
   const holdMaxCount = bots?.filter((b) => b.status.running && isHoldingAtMax(b)).length ?? 0;
   // Bot mode pro / smart-tembok yang sedang running dengan order aktif —
   // posisinya mengikuti tembok, bukan bersaing jadi top bid.
