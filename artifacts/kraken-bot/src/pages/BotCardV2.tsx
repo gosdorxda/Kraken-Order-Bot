@@ -200,8 +200,9 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
 
       {/* Body: banner aksi + strip pair + 2 tabel */}
       <div className="px-4 pb-2 flex-1 flex flex-col">
-        {/* Blok tergabung: aksi (atas) + garis + info pair & tombol order book (bawah) */}
-        <div className="mb-2 rounded-md border border-primary/30 bg-primary/5 overflow-hidden">
+        {/* Blok tergabung: aksi (atas) + garis + info pair & tombol order book (bawah).
+            Bot running → warna primary (aksen); bot stop → netral (abu). */}
+        <div className={`mb-2 rounded-md border overflow-hidden ${status.running ? "border-primary/30 bg-primary/5" : "border-border bg-muted/20"}`}>
           <div className="px-3 py-1 flex items-center justify-between gap-2">
             <span className="text-xs leading-tight text-primary break-words min-w-0">
               {status.running && status.lastAction ? <>⚡ {status.lastAction}</> : <span className="text-muted-foreground">Bot tidak berjalan</span>}
@@ -210,7 +211,7 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
               <PositionChip bot={bot} />
             </span>
           </div>
-          <div className="px-3 py-1 flex items-center gap-2 border-t border-primary/20 bg-background/60">
+          <div className={`px-3 py-1 flex items-center gap-2 border-t ${status.running ? "border-primary/20 bg-background/60" : "border-border bg-background/60"}`}>
             <V2PairStrip exchange={config.exchange ?? "kraken"} pair={config.pair} dp={dp} onOpenBook={() => setOrderBookOpen(true)} />
           </div>
         </div>
