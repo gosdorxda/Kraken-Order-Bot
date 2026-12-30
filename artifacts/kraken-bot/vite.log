@@ -242,3 +242,5 @@ $ vite --config vite.config.ts --host 0.0.0.0
       at TypeScriptParserMixin.parseBlockBody (C:\Users\gosdo\Desktop\AI\Bot\node_modules\.pnpm\@babel+parser@7.29.3\node_modules\@babel\parser\lib\index.js:13326:10)
 [2m14.43.05[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
 [2m14.44.15[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css[22m
+[2m14.06.37[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/BotCardV2.tsx[22m
+[2m14.06.52[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m [32mhmr update [39m[2m/src/index.css, /src/pages/BotCardV2.tsx[22m

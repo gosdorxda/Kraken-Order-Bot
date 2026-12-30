@@ -114,15 +114,6 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
           <button onClick={() => onEdit(bot)} className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary" title="Edit bot">
             <Settings2 className="w-4 h-4" />
           </button>
-          {status.running ? (
-            <button onClick={handleStop} disabled={isBusy} className="h-7 w-7 flex items-center justify-center rounded-md text-red-400 hover:text-red-300 hover:bg-red-500/10" title="Stop bot">
-              <Square className="w-4 h-4 fill-current" />
-            </button>
-          ) : (
-            <button onClick={handleStart} disabled={isBusy} className="h-7 w-7 flex items-center justify-center rounded-md text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10" title="Start bot">
-              <Play className="w-4 h-4 fill-current" />
-            </button>
-          )}
           <button onClick={handleDelete} disabled={isBusy} className="h-7 w-7 flex items-center justify-center rounded-md text-muted-foreground hover:text-red-400 hover:bg-red-500/10" title="Hapus bot">
             <Trash2 className="w-4 h-4" />
           </button>
@@ -193,9 +184,27 @@ export function BotCardV2({ bot, onEdit }: { bot: BotInstance; onEdit: (bot: Bot
         {config.oneShotMode && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-violet-600 text-white text-[11px] font-semibold">🎯 one-shot</span>}
         {config.holdAtMax && config.strategy !== "pro" && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-blue-600 text-white text-[11px] font-semibold">📌 hold-at-max</span>}
         {cb && <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-semibold">🔌 {status.consecutiveErrors} err</span>}
-        <span className={`ml-auto inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold text-white ${status.running ? "bg-emerald-600" : "bg-muted"}`}>
-          {status.running ? "running" : "stopped"}
-        </span>
+        {status.running ? (
+          <button
+            onClick={handleStop}
+            disabled={isBusy}
+            className="ml-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-red-600 text-white text-xs font-semibold hover:bg-red-500 disabled:opacity-40 transition-colors"
+            title="Stop bot"
+          >
+            <Square className="w-3 h-3 fill-current" />
+            Stop
+          </button>
+        ) : (
+          <button
+            onClick={handleStart}
+            disabled={isBusy}
+            className="ml-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-500 disabled:opacity-40 transition-colors"
+            title="Start bot"
+          >
+            <Play className="w-3 h-3 fill-current" />
+            Start
+          </button>
+        )}
       </div>
 
       {/* Panel expand: logs / fills */}
