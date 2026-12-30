@@ -824,6 +824,14 @@ function BotDialog({ open, onClose, editBot }: { open: boolean; onClose: () => v
                     </FormItem>
                   )} />
                 </div>
+                <FormField control={form.control} name="depthLevels" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Depth Order Book (level)</FormLabel>
+                    <FormControl><Input type="number" min={5} max={500} placeholder="default exchange" className="font-mono w-40" {...field} value={field.value ?? ""} /></FormControl>
+                    <FormDescription className="text-[11px]">Kosongkan untuk pakai default exchange. Isi hanya kalau bot terus fallback ke min bid padahal tembok terlihat di order book (banyak bid kecil di atas max bid bisa mendorong tembok keluar dari depth).</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )} />
                 <p className="text-[11px] text-muted-foreground">
                   Bot pasang 1 tick di atas tembok teratas di rentang min–max. Tanpa tembok → duduk di min bid. Tidak ikut menaik saat outbid.
                 </p>
