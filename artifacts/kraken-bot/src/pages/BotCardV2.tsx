@@ -18,9 +18,9 @@ type ExpandPanel = "logs" | "fills" | null;
 
 function V2Row({ label, value, mono = true, valueClass = "" }: { label: string; value: React.ReactNode; mono?: boolean; valueClass?: string }) {
   return (
-    <div className="flex items-center justify-between gap-2 py-0.5 px-3 border-b border-border last:border-b-0">
+    <div className="flex items-center justify-between gap-2 py-1 px-3 border-b border-border last:border-b-0">
       <span className="text-xs text-muted-foreground shrink-0">{label}</span>
-      <span className={`text-xs font-medium tabular-nums text-right break-all leading-tight ${mono ? "font-mono" : ""} ${valueClass}`}>
+      <span className={`text-xs font-medium tabular-nums text-right break-all ${mono ? "font-mono" : ""} ${valueClass}`}>
         {value}
       </span>
     </div>
